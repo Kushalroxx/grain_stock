@@ -99,6 +99,34 @@ class HistoryEntry {
   };
 }
 
+class AppPreferences {
+  final bool hideBalances;
+  final bool showSparklines;
+  final bool showHelperText;
+  final bool showDemoBanner;
+
+  const AppPreferences({
+    this.hideBalances = false,
+    this.showSparklines = true,
+    this.showHelperText = true,
+    this.showDemoBanner = true,
+  });
+
+  AppPreferences copyWith({
+    bool? hideBalances,
+    bool? showSparklines,
+    bool? showHelperText,
+    bool? showDemoBanner,
+  }) {
+    return AppPreferences(
+      hideBalances: hideBalances ?? this.hideBalances,
+      showSparklines: showSparklines ?? this.showSparklines,
+      showHelperText: showHelperText ?? this.showHelperText,
+      showDemoBanner: showDemoBanner ?? this.showDemoBanner,
+    );
+  }
+}
+
 class AppState {
   final int wallet;
   final Map<String, Holding> holdings;
@@ -108,6 +136,7 @@ class AppState {
   final List<HistoryEntry> history;
   final int nextHistoryId;
   final DateTime lastPriceTickAt;
+  final AppPreferences preferences;
 
   AppState({
     required this.wallet,
@@ -118,6 +147,7 @@ class AppState {
     required List<HistoryEntry> history,
     required this.nextHistoryId,
     required this.lastPriceTickAt,
+    this.preferences = const AppPreferences(),
   }) : holdings = Map<String, Holding>.unmodifiable(holdings),
        prices = Map<String, int>.unmodifiable(prices),
        priceHistory = Map<String, List<PricePoint>>.unmodifiable({
@@ -155,6 +185,7 @@ class AppState {
     List<HistoryEntry>? history,
     int? nextHistoryId,
     DateTime? lastPriceTickAt,
+    AppPreferences? preferences,
   }) {
     return AppState(
       wallet: wallet ?? this.wallet,
@@ -165,6 +196,7 @@ class AppState {
       history: history ?? this.history,
       nextHistoryId: nextHistoryId ?? this.nextHistoryId,
       lastPriceTickAt: lastPriceTickAt ?? this.lastPriceTickAt,
+      preferences: preferences ?? this.preferences,
     );
   }
 }

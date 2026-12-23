@@ -6,6 +6,7 @@ import 'data/state_repository.dart';
 import 'domain/clock.dart';
 import 'domain/pricing.dart';
 import 'ui/app_shell.dart';
+import 'ui/theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,9 +42,7 @@ class _GrainStockAppState extends State<GrainStockApp> {
     return MaterialApp(
       title: 'GrainStock',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: const Color(0xFF2E7D32)),
-      ),
+      theme: grainStockTheme(),
       home: AppShell(controller: widget.controller),
     );
   }

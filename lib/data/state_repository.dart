@@ -138,6 +138,14 @@ class StateRepository {
     return Ok(next);
   }
 
+  Outcome<AppState> updatePreferences(
+    AppPreferences Function(AppPreferences current) update,
+  ) {
+    return _mutate(
+      (latest) => Ok(latest.copyWith(preferences: update(latest.preferences))),
+    );
+  }
+
   Outcome<AppState> reset() {
     final fresh = startingState(clock.now());
     if (!_tryWrite(fresh)) {

@@ -97,6 +97,14 @@ class GrainStockController extends ChangeNotifier {
     return result;
   }
 
+  Outcome<AppState> updatePreferences(
+    AppPreferences Function(AppPreferences current) update,
+  ) {
+    final result = repository.updatePreferences(update);
+    notifyListeners();
+    return result;
+  }
+
   Outcome<AppState> reset() {
     final result = repository.reset();
     notifyListeners();

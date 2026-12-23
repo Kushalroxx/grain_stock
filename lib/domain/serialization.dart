@@ -26,6 +26,12 @@ String encodeState(AppState state) {
     'history': [for (final entry in state.history) entry.toJson()],
     'nextHistoryId': state.nextHistoryId,
     'lastPriceTickAt': state.lastPriceTickAt.millisecondsSinceEpoch,
+    'preferences': {
+      'hideBalances': state.preferences.hideBalances,
+      'showSparklines': state.preferences.showSparklines,
+      'showHelperText': state.preferences.showHelperText,
+      'showDemoBanner': state.preferences.showDemoBanner,
+    },
   });
 }
 
@@ -94,6 +100,28 @@ Outcome<AppState> decodeState(String raw) {
       final average = _asDouble(map['averageBuyPrice']);
       if (units <= 0 || average <= 0) throw const _Corrupt();
       holdings[entry.key] = Holding(units: units, averageBuyPrice: average);
+    }
+
+    var preferences = const AppPreferences();
+    final rawPreferences = root['preferences'];
+    if (rawPreferences != null) {
+      final map = _asMap(rawPreferences);
+      final hideBalances = map['hideBalances'];
+      final showSparklines = map['showSparklines'];
+      final showHelperText = map['showHelperText'];
+      final showDemoBanner = map['showDemoBanner'];
+      if (hideBalances is! bool ||
+          showSparklines is! bool ||
+          showHelperText is! bool ||
+          showDemoBanner is! bool) {
+        throw const _Corrupt();
+      }
+      preferences = AppPreferences(
+        hideBalances: hideBalances,
+        showSparklines: showSparklines,
+        showHelperText: showHelperText,
+        showDemoBanner: showDemoBanner,
+      );
     }
 
     final rawHistory = _asList(root['history']);
@@ -173,6 +201,7 @@ Outcome<AppState> decodeState(String raw) {
         history: history,
         nextHistoryId: nextHistoryId,
         lastPriceTickAt: lastPriceTickAt,
+        preferences: preferences,
       ),
     );
   } on _Corrupt {

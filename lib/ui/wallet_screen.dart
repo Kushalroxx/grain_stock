@@ -3,14 +3,19 @@ import 'package:material_ui/material_ui.dart';
 import '../app_controller.dart';
 import '../domain/formatting.dart';
 import '../domain/input_validation.dart';
-import '../domain/models.dart';
 import '../domain/result.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 class WalletScreen extends StatefulWidget {
   final GrainStockController controller;
+  final VoidCallback onOpenSettings;
 
-  const WalletScreen({super.key, required this.controller});
+  const WalletScreen({
+    super.key,
+    required this.controller,
+    required this.onOpenSettings,
+  });
 
   @override
   State<WalletScreen> createState() => _WalletScreenState();
@@ -55,8 +60,9 @@ class _WalletScreenState extends State<WalletScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final state = widget.controller.state;
+    final prefs = state.preferences;
+    final hide = prefs.hideBalances;
     final parsed = _amount.text.trim().isEmpty
         ? null
         : parseDepositInput(_amount.text);
@@ -64,182 +70,200 @@ class _WalletScreenState extends State<WalletScreen> {
     return SingleChildScrollView(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 860),
+          constraints: const BoxConstraints(maxWidth: 760),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: pagePadding,
             child: Column(
               crossAxisAlignment: .stretch,
               children: [
-                Text(
-                  'Wallet',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: .start,
-                      children: [
-                        Text(
-                          'Wallet balance',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${formatGc(state.wallet)} GC',
-                          key: const ValueKey('wallet-balance'),
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '₹1 of simulated deposit = 1 GC. Demo only, no real money.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: .stretch,
-                      children: [
-                        Text(
-                          'Add demo coins',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Enter an amount in rupees. The GC preview updates as you type. '
-                          'No payment is made.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          key: const ValueKey('deposit-input'),
-                          controller: _amount,
-                          keyboardType: TextInputType.number,
-                          textInputAction: TextInputAction.done,
-                          decoration: const InputDecoration(
-                            labelText: 'Amount in rupees (₹)',
-                            prefixText: '₹ ',
-                            border: OutlineInputBorder(),
-                          ),
-                          onChanged: (_) {
-                            setState(() {
-                              _error = null;
-                              _success = null;
-                            });
-                          },
-                          onSubmitted: (_) => _submit(),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Maximum 100,000 GC per transaction.',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        if (parsed is Ok<int>) ...[
-                          const SizedBox(height: 10),
-                          Container(
-                            key: const ValueKey('deposit-preview'),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.swap_horiz,
-                                  size: 18,
-                                  color: theme.colorScheme.onPrimaryContainer,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    'Preview: ${formatRupees(parsed.value)} → '
-                                    '${formatGc(parsed.value)} GC',
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color:
-                                          theme.colorScheme.onPrimaryContainer,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        if (_error != null) ...[
-                          const SizedBox(height: 10),
-                          Text(
-                            _error!,
-                            key: const ValueKey('deposit-error'),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.error,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                        if (_success != null) ...[
-                          const SizedBox(height: 10),
-                          Text(
-                            _success!,
-                            key: const ValueKey('deposit-success'),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: Colors.green.shade700,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          key: const ValueKey('deposit-submit'),
-                          onPressed: _submit,
-                          child: const Text('Add demo coins'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
                 Row(
                   children: [
-                    Text(
-                      'History',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    const Expanded(
+                      child: Text(
+                        'Wallet',
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.4,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Newest first',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    TextButton(
+                      onPressed: widget.onOpenSettings,
+                      style: TextButton.styleFrom(
+                        foregroundColor: muted,
+                        minimumSize: const Size(48, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      child: const Text(
+                        'Reset',
+                        style: TextStyle(fontSize: 12),
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: .start,
+                    children: [
+                      const Text(
+                        'Wallet balance',
+                        style: TextStyle(color: muted, fontSize: 12),
+                      ),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: .centerLeft,
+                        child: Text(
+                          gcText(hide, state.wallet),
+                          key: const ValueKey('wallet-balance'),
+                          style: const TextStyle(
+                            color: ink,
+                            fontSize: 34,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.8,
+                            height: 1.1,
+                          ),
+                        ),
+                      ),
+                      if (prefs.showHelperText) ...[
+                        const SizedBox(height: 4),
+                        const Text(
+                          '₹1 of simulated deposit = 1 GC. Demo only, no real money.',
+                          style: TextStyle(color: muted, fontSize: 11),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Add demo coins',
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (prefs.showHelperText) ...[
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Enter an amount in rupees. The GC preview updates as you type. '
+                    'No payment is made.',
+                    style: TextStyle(color: muted, fontSize: 12, height: 1.4),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                TextField(
+                  key: const ValueKey('deposit-input'),
+                  controller: _amount,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.done,
+                  style: const TextStyle(color: ink, fontSize: 15),
+                  decoration: const InputDecoration(
+                    labelText: 'Amount in rupees (₹)',
+                    prefixText: '₹ ',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (_) {
+                    setState(() {
+                      _error = null;
+                      _success = null;
+                    });
+                  },
+                  onSubmitted: (_) => _submit(),
+                ),
+                if (prefs.showHelperText) ...[
+                  const SizedBox(height: 5),
+                  const Text(
+                    'Maximum 100,000 GC per transaction.',
+                    style: TextStyle(color: muted, fontSize: 11),
+                  ),
+                ],
+                if (parsed is Ok<int>) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    key: const ValueKey('deposit-preview'),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: surfaceRaised,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.swap_horiz, size: 18, color: muted),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Preview: ${formatRupees(parsed.value)} → '
+                            '${hide ? '••••' : formatGc(parsed.value)} GC',
+                            style: const TextStyle(
+                              color: ink,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    _error!,
+                    key: const ValueKey('deposit-error'),
+                    style: const TextStyle(
+                      color: loss,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                if (_success != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    _success!,
+                    key: const ValueKey('deposit-success'),
+                    style: const TextStyle(
+                      color: gain,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
+                FilledButton(
+                  key: const ValueKey('deposit-submit'),
+                  onPressed: _submit,
+                  child: const Text('Add coins'),
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  children: [
+                    const Text(
+                      'History',
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Newest first',
+                      style: TextStyle(color: muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 if (state.history.isEmpty)
                   const EmptyStateCard(
                     icon: Icons.receipt_long_outlined,
@@ -249,81 +273,27 @@ class _WalletScreenState extends State<WalletScreen> {
                         'Your deposits, buys and sells will appear here, newest first.',
                   )
                 else
-                  ...state.history.reversed.map(
-                    (entry) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: _HistoryTile(entry: entry),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < state.history.length; i++) ...[
+                          if (i > 0) const Divider(height: 1),
+                          HistoryRow(
+                            entry: state.history.reversed.elementAt(i),
+                            hideBalances: hide,
+                            showHelperText: prefs.showHelperText,
+                          ),
+                        ],
+                      ],
                     ),
                   ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HistoryTile extends StatelessWidget {
-  final HistoryEntry entry;
-
-  const _HistoryTile({required this.entry});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final (
-      icon,
-      title,
-      subtitle,
-      trailing,
-      trailingColor,
-    ) = switch (entry.type) {
-      HistoryType.deposit => (
-        Icons.account_balance_wallet_outlined,
-        'Simulated deposit',
-        formatTimestamp(entry.at),
-        '+${formatGc(entry.amount)} GC',
-        theme.colorScheme.primary,
-      ),
-      HistoryType.buy => (
-        Icons.shopping_cart_outlined,
-        'Bought ${entry.quantity} ${entry.symbol}',
-        '${formatTimestamp(entry.at)} · ${formatGc(entry.unitPrice ?? 0)} GC each · '
-            'Total ${formatGc(entry.amount)} GC',
-        '-${formatGc(entry.amount)} GC',
-        theme.colorScheme.onSurface,
-      ),
-      HistoryType.sell => (
-        Icons.sell_outlined,
-        'Sold ${entry.quantity} ${entry.symbol}',
-        '${formatTimestamp(entry.at)} · ${formatGc(entry.unitPrice ?? 0)} GC each · '
-            'Realized ${formatSignedGc(entry.realizedPl ?? 0)}',
-        '+${formatGc(entry.amount)} GC',
-        theme.colorScheme.primary,
-      ),
-    };
-
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: theme.colorScheme.surfaceContainerHighest,
-          foregroundColor: theme.colorScheme.onSurfaceVariant,
-          child: Icon(icon, size: 20),
-        ),
-        title: Text(
-          title,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        subtitle: Text(subtitle, style: theme.textTheme.labelSmall),
-        trailing: Text(
-          trailing,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: trailingColor,
           ),
         ),
       ),

@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_controller.dart';
-import '../domain/formatting.dart';
 import 'grain_detail_screen.dart';
+import 'home_screen.dart';
 import 'market_screen.dart';
 import 'portfolio_screen.dart';
-import 'reset_screen.dart';
+import 'settings_screen.dart';
+import 'theme.dart';
 import 'wallet_screen.dart';
 import 'widgets.dart';
 
@@ -39,6 +40,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     widget.controller.setAppActive(state == AppLifecycleState.resumed);
   }
 
+  void _select(int index) {
+    setState(() => _selectedIndex = index);
+  }
+
   void _openGrain(String symbol) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -53,13 +58,21 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     return AnimatedBuilder(
       animation: widget.controller,
       builder: (context, _) {
-        final theme = Theme.of(context);
         final state = widget.controller.state;
+        final prefs = state.preferences;
         final wide = MediaQuery.sizeOf(context).width >= 800;
 
         final content = IndexedStack(
           index: _selectedIndex,
           children: [
+            HomeScreen(
+              key: const PageStorageKey('home'),
+              controller: widget.controller,
+              onOpenMarket: () => _select(1),
+              onOpenWallet: () => _select(3),
+              onOpenSettings: () => _select(4),
+              onOpenGrain: _openGrain,
+            ),
             MarketScreen(
               key: const PageStorageKey('market'),
               controller: widget.controller,
@@ -69,18 +82,72 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               key: const PageStorageKey('portfolio'),
               controller: widget.controller,
               onOpenGrain: _openGrain,
-              onGoToMarket: () => setState(() => _selectedIndex = 0),
+              onGoToMarket: () => _select(1),
             ),
             WalletScreen(
               key: const PageStorageKey('wallet'),
               controller: widget.controller,
+              onOpenSettings: () => _select(4),
             ),
-            ResetScreen(
-              key: const PageStorageKey('reset'),
+            SettingsScreen(
+              key: const PageStorageKey('settings'),
               controller: widget.controller,
             ),
           ],
         );
+
+        final body = wide
+            ? Row(
+                children: [
+                  NavigationRail(
+                    selectedIndex: _selectedIndex,
+                    onDestinationSelected: _select,
+                    labelType: NavigationRailLabelType.all,
+                    destinations: const [
+                      NavigationRailDestination(
+                        icon: Icon(Icons.home_outlined),
+                        selectedIcon: Icon(Icons.home),
+                        label: Text('Home'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.show_chart_outlined),
+                        selectedIcon: Icon(Icons.show_chart),
+                        label: Text('Market'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.pie_chart_outline),
+                        selectedIcon: Icon(Icons.pie_chart),
+                        label: Text('Portfolio'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.account_balance_wallet_outlined),
+                        selectedIcon: Icon(Icons.account_balance_wallet),
+                        label: Text('Wallet'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.tune_outlined),
+                        selectedIcon: Icon(Icons.tune),
+                        label: Text('Settings'),
+                      ),
+                    ],
+                  ),
+                  const VerticalDivider(width: 1, thickness: 1),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        if (prefs.showDemoBanner) const DemoNoticeBanner(),
+                        Expanded(child: content),
+                      ],
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                children: [
+                  if (prefs.showDemoBanner) const DemoNoticeBanner(),
+                  Expanded(child: content),
+                ],
+              );
 
         return Scaffold(
           appBar: AppBar(
@@ -89,8 +156,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
             actions: [
+              if (!prefs.showDemoBanner)
+                const Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Center(child: DemoHeaderLabel()),
+                ),
               Padding(
-                padding: const EdgeInsets.only(right: 16),
+                padding: const EdgeInsets.only(right: 14),
                 child: Center(
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -98,15 +170,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(20),
+                      color: surface,
+                      borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      '${formatGc(state.wallet)} GC',
+                      gcText(prefs.hideBalances, state.wallet),
                       key: const ValueKey('appbar-wallet'),
-                      style: theme.textTheme.labelMedium?.copyWith(
+                      style: const TextStyle(
+                        color: ink,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onPrimaryContainer,
                       ),
                     ),
                   ),
@@ -114,63 +187,21 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               ),
             ],
           ),
-          body: wide
-              ? Row(
-                  children: [
-                    NavigationRail(
-                      selectedIndex: _selectedIndex,
-                      onDestinationSelected: (index) =>
-                          setState(() => _selectedIndex = index),
-                      labelType: NavigationRailLabelType.all,
-                      destinations: const [
-                        NavigationRailDestination(
-                          icon: Icon(Icons.storefront_outlined),
-                          selectedIcon: Icon(Icons.storefront),
-                          label: Text('Market'),
-                        ),
-                        NavigationRailDestination(
-                          icon: Icon(Icons.pie_chart_outline),
-                          selectedIcon: Icon(Icons.pie_chart),
-                          label: Text('Portfolio'),
-                        ),
-                        NavigationRailDestination(
-                          icon: Icon(Icons.account_balance_wallet_outlined),
-                          selectedIcon: Icon(Icons.account_balance_wallet),
-                          label: Text('Wallet'),
-                        ),
-                        NavigationRailDestination(
-                          icon: Icon(Icons.restart_alt),
-                          label: Text('Reset'),
-                        ),
-                      ],
-                    ),
-                    const VerticalDivider(width: 1, thickness: 1),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          const DemoNoticeBanner(),
-                          Expanded(child: content),
-                        ],
-                      ),
-                    ),
-                  ],
-                )
-              : Column(
-                  children: [
-                    const DemoNoticeBanner(),
-                    Expanded(child: content),
-                  ],
-                ),
+          body: body,
           bottomNavigationBar: wide
               ? null
               : NavigationBar(
                   selectedIndex: _selectedIndex,
-                  onDestinationSelected: (index) =>
-                      setState(() => _selectedIndex = index),
+                  onDestinationSelected: _select,
                   destinations: const [
                     NavigationDestination(
-                      icon: Icon(Icons.storefront_outlined),
-                      selectedIcon: Icon(Icons.storefront),
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home),
+                      label: 'Home',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.show_chart_outlined),
+                      selectedIcon: Icon(Icons.show_chart),
                       label: 'Market',
                     ),
                     NavigationDestination(
@@ -184,8 +215,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       label: 'Wallet',
                     ),
                     NavigationDestination(
-                      icon: Icon(Icons.restart_alt),
-                      label: 'Reset',
+                      icon: Icon(Icons.tune_outlined),
+                      selectedIcon: Icon(Icons.tune),
+                      label: 'Settings',
                     ),
                   ],
                 ),

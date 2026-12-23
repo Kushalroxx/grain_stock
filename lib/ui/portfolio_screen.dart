@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_controller.dart';
-import '../domain/formatting.dart';
 import '../domain/portfolio.dart';
-import 'trade_dialog.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 class PortfolioScreen extends StatelessWidget {
@@ -20,133 +19,139 @@ class PortfolioScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final summary = summarizePortfolio(controller.state);
+    final state = controller.state;
+    final prefs = state.preferences;
+    final hide = prefs.hideBalances;
+    final summary = summarizePortfolio(state);
 
     return SingleChildScrollView(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1040),
+          constraints: const BoxConstraints(maxWidth: 860),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: pagePadding,
             child: Column(
               crossAxisAlignment: .stretch,
               children: [
-                Text(
+                const Text(
                   'Portfolio',
-                  style: theme.textTheme.headlineSmall?.copyWith(
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 26,
                     fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Track what you own and how your simulated trades are doing.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                if (prefs.showHelperText) ...[
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Track what you own and how your simulated trades are doing.',
+                    style: TextStyle(color: muted, fontSize: 12, height: 1.4),
                   ),
+                ],
+                const SizedBox(height: 12),
+                const Text(
+                  'Total account value',
+                  style: TextStyle(color: muted, fontSize: 12),
                 ),
-                const SizedBox(height: 16),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: .start,
-                      children: [
-                        Text(
-                          'Total account value',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${formatGc(summary.totalAccountValue)} GC',
-                          key: const ValueKey('portfolio-account-value'),
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Wallet balance + market value of holdings. This is not profit.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: .centerLeft,
+                  child: Text(
+                    gcText(hide, summary.totalAccountValue),
+                    key: const ValueKey('portfolio-account-value'),
+                    style: const TextStyle(
+                      color: ink,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.8,
+                      height: 1.1,
                     ),
                   ),
                 ),
+                if (prefs.showHelperText) ...[
+                  const SizedBox(height: 3),
+                  const Text(
+                    'Wallet balance + market value of holdings. This is not profit.',
+                    style: TextStyle(color: muted, fontSize: 11),
+                  ),
+                ],
                 const SizedBox(height: 12),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    if (constraints.maxWidth < 48) {
-                      return const SizedBox.shrink();
-                    }
-                    final narrow = constraints.maxWidth < 720;
-                    final width = narrow
-                        ? (constraints.maxWidth - 12) / 2
-                        : (constraints.maxWidth - 36) / 4;
-                    return Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        SizedBox(
-                          width: width,
-                          child: MetricCard(
-                            label: 'Wallet balance',
-                            value: '${formatGc(summary.wallet)} GC',
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: MetricCard(
+                              label: 'Wallet balance',
+                              value: gcText(hide, summary.wallet),
+                            ),
                           ),
-                        ),
-                        SizedBox(
-                          width: width,
-                          child: MetricCard(
-                            label: 'Holdings market value',
-                            value: '${formatGc(summary.totalMarketValue)} GC',
+                          Expanded(
+                            child: MetricCard(
+                              label: 'Holdings market value',
+                              value: gcText(hide, summary.totalMarketValue),
+                            ),
                           ),
-                        ),
-                        SizedBox(
-                          width: width,
-                          child: MetricCard(
-                            label: 'Realized P/L',
-                            value: formatSignedGc(summary.realizedPl),
-                            valueColor: pnlColor(context, summary.realizedPl),
-                            subtitle: 'From completed sales',
+                        ],
+                      ),
+                      const Divider(height: 1),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: MetricCard(
+                              label: 'Realized P/L',
+                              value: signedGcText(hide, summary.realizedPl),
+                              valueColor: pnlColor(context, summary.realizedPl),
+                              subtitle: prefs.showHelperText
+                                  ? 'From completed sales'
+                                  : null,
+                            ),
                           ),
-                        ),
-                        SizedBox(
-                          width: width,
-                          child: MetricCard(
-                            label: 'Unrealized P/L',
-                            value: formatSignedGc(summary.unrealizedPl),
-                            valueColor: pnlColor(context, summary.unrealizedPl),
-                            subtitle: 'On holdings you still own',
+                          Expanded(
+                            child: MetricCard(
+                              label: 'Unrealized P/L',
+                              value: signedGcText(hide, summary.unrealizedPl),
+                              valueColor: pnlColor(
+                                context,
+                                summary.unrealizedPl,
+                              ),
+                              subtitle: prefs.showHelperText
+                                  ? 'On holdings you still own'
+                                  : null,
+                            ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 18),
                 Row(
                   children: [
-                    Text(
+                    const Text(
                       'Holdings',
-                      style: theme.textTheme.titleLarge?.copyWith(
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 17,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(
                       '${summary.holdings.length}',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      style: const TextStyle(color: muted, fontSize: 13),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 if (summary.holdings.isEmpty)
                   EmptyStateCard(
                     icon: Icons.inventory_2_outlined,
@@ -160,130 +165,149 @@ class PortfolioScreen extends StatelessWidget {
                     ),
                   )
                 else
-                  ...summary.holdings.map((view) {
-                    final holding = view.holding;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Card(
-                        key: ValueKey('holding-${view.grain.symbol}'),
-                        margin: EdgeInsets.zero,
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => onOpenGrain(view.grain.symbol),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: .stretch,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: .start,
-                                        children: [
-                                          Text(
-                                            view.grain.name,
-                                            style: theme.textTheme.titleMedium
-                                                ?.copyWith(
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            '${view.grain.symbol} · '
-                                            '${holding.units} '
-                                            '${holding.units == 1 ? 'unit' : 'units'} · '
-                                            '${formatGc(view.currentPrice)} GC each',
-                                            style: theme.textTheme.bodySmall
-                                                ?.copyWith(
-                                                  color: theme
-                                                      .colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    OutlinedButton(
-                                      onPressed: () => showTradeDialog(
-                                        context: context,
-                                        controller: controller,
-                                        side: .sell,
-                                        symbol: view.grain.symbol,
-                                      ),
-                                      child: const Text('Sell'),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-                                Wrap(
-                                  spacing: 20,
-                                  runSpacing: 8,
-                                  children: [
-                                    _HoldingStat(
-                                      label: 'Average buy price',
-                                      value:
-                                          '${formatGc(holding.averageBuyPrice)} GC',
-                                    ),
-                                    _HoldingStat(
-                                      label: 'Market value',
-                                      value: '${formatGc(view.marketValue)} GC',
-                                    ),
-                                    _HoldingStat(
-                                      label: 'Cost basis',
-                                      value: '${formatGc(view.costBasis)} GC',
-                                    ),
-                                    _HoldingStat(
-                                      label: 'Unrealized P/L',
-                                      value: formatSignedGc(view.unrealizedPl),
-                                      color: pnlColor(
-                                        context,
-                                        view.unrealizedPl,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-                                Row(
-                                  children: [
-                                    Text(
-                                      'Allocation',
-                                      style: theme.textTheme.labelMedium
-                                          ?.copyWith(
-                                            color: theme
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                    ),
-                                    const Spacer(),
-                                    Text(
-                                      '${(view.allocation * 100).toStringAsFixed(1)}% of account',
-                                      style: theme.textTheme.labelMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: LinearProgressIndicator(
-                                    minHeight: 7,
-                                    value: view.allocation.clamp(0.0, 1.0),
-                                  ),
-                                ),
-                              ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < summary.holdings.length; i++) ...[
+                          if (i > 0) const Divider(height: 1),
+                          _HoldingPanel(
+                            key: ValueKey(
+                              'holding-${summary.holdings[i].grain.symbol}',
                             ),
+                            view: summary.holdings[i],
+                            hideBalances: hide,
+                            onOpenGrain: onOpenGrain,
                           ),
-                        ),
-                      ),
-                    );
-                  }),
+                        ],
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HoldingPanel extends StatelessWidget {
+  final HoldingView view;
+  final bool hideBalances;
+  final ValueChanged<String> onOpenGrain;
+
+  const _HoldingPanel({
+    super.key,
+    required this.view,
+    required this.hideBalances,
+    required this.onOpenGrain,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final holding = view.holding;
+    return InkWell(
+      onTap: () => onOpenGrain(view.grain.symbol),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Column(
+          crossAxisAlignment: .stretch,
+          children: [
+            Row(
+              children: [
+                GrainAvatar(grain: view.grain, size: 38),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: .start,
+                    children: [
+                      Text(
+                        view.grain.name,
+                        style: const TextStyle(
+                          color: ink,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${view.grain.symbol} · '
+                        '${holding.units} '
+                        '${holding.units == 1 ? 'unit' : 'units'} · '
+                        '${gcText(hideBalances, view.currentPrice)} each',
+                        style: const TextStyle(color: muted, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: muted, size: 20),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 22,
+              runSpacing: 10,
+              children: [
+                _HoldingStat(
+                  label: 'Average buy price',
+                  value: gcText(hideBalances, holding.averageBuyPrice),
+                ),
+                _HoldingStat(
+                  label: 'Market value',
+                  value: gcText(hideBalances, view.marketValue),
+                ),
+                _HoldingStat(
+                  label: 'Cost basis',
+                  value: gcText(hideBalances, view.costBasis),
+                ),
+                _HoldingStat(
+                  label: 'Unrealized P/L',
+                  value: signedGcText(hideBalances, view.unrealizedPl),
+                  color: pnlColor(context, view.unrealizedPl),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Text(
+                  'Allocation',
+                  style: TextStyle(color: muted, fontSize: 12),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Align(
+                    alignment: .centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: .centerRight,
+                      child: Text(
+                        '${(view.allocation * 100).toStringAsFixed(1)}% of account',
+                        style: const TextStyle(
+                          color: ink,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                minHeight: 6,
+                value: view.allocation.clamp(0.0, 1.0),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -299,23 +323,18 @@ class _HoldingStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: .start,
       mainAxisSize: .min,
       children: [
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+        Text(label, style: const TextStyle(color: muted, fontSize: 11)),
         const SizedBox(height: 2),
         Text(
           value,
-          style: theme.textTheme.bodyMedium?.copyWith(
+          style: TextStyle(
+            color: color ?? ink,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: color,
           ),
         ),
       ],

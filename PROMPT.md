@@ -1,45 +1,34 @@
-Build a working demo of GrainStock, a simulated grain-trading app, in the existing Flutter project (`grain_stock`). Read `docs/grainstock-core-workflows.md` first. It is the source of truth for the domain, rules and workflows. Where this prompt settles one of its open questions or overrides it, follow this prompt.
+Redesign the existing GrainStock app and add the screens below. It already works, so keep the current stack, business rules (`grainstock-core-workflows.md`) and saved data. All existing tests must still pass.
 
-## Project setup
+## Design language
 
-- Flutter 3.50 / Dart 3.14 app, currently the default counter scaffold in `lib/main.dart` with a single smoke test in `test/widget_test.dart`.
-- Use `package:material_ui/material_ui.dart`, **not** `package:flutter/material.dart`. The project depends on the standalone `material_ui` package.
-- Follow the existing Dart 3.14 style, including dot-shorthand syntax (e.g. `.fromSeed(...)`, `mainAxisAlignment: .center`).
-- The web target is the primary demo target (`flutter run -d chrome`, `flutter build web`), with layouts that work at phone and desktop widths.
+Follow the attached dark trading-app reference for mood, spacing and hierarchy. Don't copy its logos, brands, stock content or features.
 
-## Stack
+- Colors: background #1C1A18, surface #27241F, amber #F5A00C, text #F5F3EF, muted #9A948C, gain #4CB944, loss #E5484D.
+- Amber is only for primary actions, selection and the chart line. Show gain and loss with a sign or arrow as well as color.
+- One clean sans-serif. Very large figures for prices and amounts, small muted supporting text.
+- Flat rows with thin dividers instead of a card around every item. Pill-shaped chips and primary buttons.
+- Give each grain a simple original icon.
+- Keep text readable and tap targets at least 48 dp.
 
-- Frontend only: no backend, accounts or external APIs. On web, save state in browser `localStorage`; keep persistence behind an interface so the domain stays platform-independent.
-- Keep dependencies minimal and avoid adding state-management or codegen packages. A small chart package is fine if needed; a `CustomPainter` chart is also fine.
-- Use `flutter analyze`, `flutter test` and `flutter build web` to verify the work.
+## Screens
 
-## Decisions
+Bottom navigation: Home, Market, Portfolio, Wallet, Settings.
 
-- Prices are whole GC. Every 5 seconds each grain moves independently by up to 2% of its current price (at least 1 GC is possible), staying within 50% to 150% of its starting price.
-- Keep cost figures unrounded internally and show up to 2 decimals.
-- A trade quote is held for 10 seconds, replacing the spec's "ask again on any price change". On expiry, show the new price and require confirmation again. Still recheck balance and holdings at confirmation.
-- Maximum deposit is 100,000 GC per transaction. Input is in rupees, previewed in GC.
-- When another tab changes saved state, reload it, and always validate against the latest saved state before writing.
-- Charts show the current session only, with no time-range buttons.
+- **Home (new):** total account value, wallet balance, total profit/loss, top 3 movers by size of % change, your holdings, last 3 transactions, and an Add coins button. With no holdings, point to Market.
+- **Market:** compact rows with icon, name, symbol, price, % change and a small session sparkline. Keep search and sort.
+- **Grain detail:** large price, area chart, your holding, fixed Buy and Sell buttons.
+- **Trade entry (new layout):** large quantity with a number keypad, whole units only, live total and available balance.
+- **Review:** price, quantity, total and balance afterwards, with the 10-second quote countdown.
+- **Success (new):** amber check with faint concentric rings, a plain summary, and Done.
+- **Portfolio:** account value, allocation, holdings, realized and unrealized profit/loss.
+- **Wallet:** balance, Add coins, and transaction history.
+- **Settings (new):** move Reset here, with its confirmation. Add switches, saved on the device, to hide balances (show ••••), sparklines, helper text and the large demo banner. When the banner is hidden, keep a small "Demo" label in the header. Reset restores these switches too.
 
-## Structure
+## Don't add
 
-- Keep business logic (wallet, trades, profit/loss, price simulation, persistence) in pure Dart modules that do not import Flutter UI code, separate from the widgets/screens.
-- Make the clock and random source injectable so tests can script prices.
-- Screens: Market (with grain detail), Portfolio, Wallet (deposit and history), and Reset. It must work on phone and desktop widths.
-- Show a short "Demo only, no real money" notice.
-
-## Order of work
-
-1. Domain logic and its tests, including the worked example (final account value 6,020 GC).
-2. Persistence, including recovery from a damaged save.
-3. UI for each workflow and its edge cases.
-4. Replace the boilerplate README with run and test commands.
+Price alerts, recurring orders, fees, fractional units, market hours, or other asset types.
 
 ## Done when
 
-- Tests (`flutter test`), static analysis (`flutter analyze`) and production build (`flutter build web`) all pass.
-- You have run the app and checked each of the seven workflows. If you can't check something in a browser, say so.
-- Every edge case in the spec is handled.
-
-Work through to the end without stopping for approval. Make reasonable choices on minor gaps and list them in your final summary, along with anything left unfinished. Don't add features listed as out of scope.
+Every screen works on a small and a large phone with no overflow, every switch takes effect everywhere and survives a restart, and tests and the build pass. Run the app, review each screen against the reference, and list anything you couldn't verify.

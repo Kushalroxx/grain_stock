@@ -1,4 +1,23 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+
+import '../domain/catalog.dart';
+import '../domain/formatting.dart';
+import '../domain/models.dart';
+import 'theme.dart';
+
+String gcText(bool hideBalances, num value) =>
+    hideBalances ? '•••• GC' : '${formatGc(value)} GC';
+
+String signedGcText(bool hideBalances, num value) =>
+    hideBalances ? '•••• GC' : formatSignedGc(value);
+
+Color pnlColor(BuildContext context, num value) {
+  if (value > 0) return gain;
+  if (value < 0) return loss;
+  return muted;
+}
 
 class DemoNoticeBanner extends StatelessWidget {
   final EdgeInsetsGeometry margin;
@@ -7,27 +26,53 @@ class DemoNoticeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       margin: margin,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      color: scheme.tertiaryContainer,
-      child: Row(
+      color: surfaceRaised,
+      child: const Row(
         mainAxisAlignment: .center,
         children: [
-          Icon(Icons.info_outline, size: 18, color: scheme.onTertiaryContainer),
-          const SizedBox(width: 8),
+          Icon(Icons.info_outline, size: 17, color: muted),
+          SizedBox(width: 8),
           Flexible(
             child: Text(
               'Demo only, no real money',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: scheme.onTertiaryContainer,
+              style: TextStyle(
+                color: ink,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
+                letterSpacing: 0.1,
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class DemoHeaderLabel extends StatelessWidget {
+  const DemoHeaderLabel({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: surfaceRaised,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: hairline),
+      ),
+      child: const Text(
+        'Demo',
+        style: TextStyle(
+          color: muted,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.3,
+        ),
       ),
     );
   }
@@ -49,40 +94,27 @@ class MetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: .start,
-          mainAxisSize: .min,
-          children: [
-            Text(
-              label,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
+        crossAxisAlignment: .start,
+        mainAxisSize: .min,
+        children: [
+          Text(label, style: const TextStyle(color: muted, fontSize: 12)),
+          const SizedBox(height: 5),
+          Text(
+            value,
+            style: TextStyle(
+              color: valueColor ?? ink,
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
             ),
-            const SizedBox(height: 6),
-            Text(
-              value,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: valueColor,
-              ),
-            ),
-            if (subtitle != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                subtitle!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 3),
+            Text(subtitle!, style: const TextStyle(color: muted, fontSize: 11)),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -104,40 +136,427 @@ class EmptyStateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-              textAlign: .center,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 34, color: muted),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: const TextStyle(
+              color: ink,
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
             ),
-            const SizedBox(height: 6),
-            Text(
-              message,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              textAlign: .center,
-            ),
-            if (action != null) ...[const SizedBox(height: 16), action!],
-          ],
-        ),
+            textAlign: .center,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            message,
+            style: const TextStyle(color: muted, fontSize: 13, height: 1.4),
+            textAlign: .center,
+          ),
+          if (action != null) ...[const SizedBox(height: 16), action!],
+        ],
       ),
     );
   }
 }
 
-Color pnlColor(BuildContext context, num value) {
-  if (value > 0) return Colors.green.shade700;
-  if (value < 0) return Theme.of(context).colorScheme.error;
-  return Theme.of(context).colorScheme.onSurfaceVariant;
+/// A flat section header used across the dark trading screens.
+class SectionHeader extends StatelessWidget {
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  const SectionHeader(this.title, {super.key, this.action, this.onAction});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: ink,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          if (action != null)
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                foregroundColor: ink,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                minimumSize: const Size(48, 48),
+              ),
+              child: Text(action!, style: const TextStyle(fontSize: 13)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class GrainAvatar extends StatelessWidget {
+  final Grain grain;
+  final double size;
+
+  const GrainAvatar({super.key, required this.grain, this.size = 42});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: '${grain.name} icon',
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(painter: _GrainIconPainter(grain.symbol)),
+      ),
+    );
+  }
+}
+
+class _GrainIconPainter extends CustomPainter {
+  final String symbol;
+
+  _GrainIconPainter(this.symbol);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2;
+    canvas.drawCircle(center, radius, Paint()..color = surfaceRaised);
+    canvas.drawCircle(
+      center,
+      radius - 0.5,
+      Paint()
+        ..color = hairline
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+
+    final s = size.width / 44;
+    final stroke = Paint()
+      ..color = const Color(0xFFE7DFD0)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.1 * s
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final fill = Paint()..color = const Color(0xFFE7DFD0);
+
+    switch (symbol) {
+      case 'RICE':
+        canvas.drawLine(Offset(15 * s, 32 * s), Offset(22 * s, 13 * s), stroke);
+        for (final o in [
+          Offset(15 * s, 24 * s),
+          Offset(21 * s, 20 * s),
+          Offset(18 * s, 16 * s),
+        ]) {
+          canvas.save();
+          canvas.translate(o.dx, o.dy);
+          canvas.rotate(-0.7);
+          canvas.drawOval(
+            Rect.fromCenter(center: Offset.zero, width: 7 * s, height: 3.5 * s),
+            stroke,
+          );
+          canvas.restore();
+        }
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(27 * s, 27 * s),
+            width: 7 * s,
+            height: 3.5 * s,
+          ),
+          stroke,
+        );
+      case 'WHEAT':
+        canvas.drawLine(Offset(22 * s, 33 * s), Offset(22 * s, 12 * s), stroke);
+        for (var i = 0; i < 3; i++) {
+          final y = (16 + i * 5) * s;
+          for (final dir in [-1.0, 1.0]) {
+            canvas.drawOval(
+              Rect.fromCenter(
+                center: Offset((22 + dir * 3.4) * s, y),
+                width: 4.6 * s,
+                height: 6.8 * s,
+              ),
+              stroke,
+            );
+          }
+        }
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(22 * s, 11 * s),
+            width: 4.4 * s,
+            height: 6.5 * s,
+          ),
+          stroke,
+        );
+      case 'MAIZE':
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(22 * s, 21 * s),
+            width: 12 * s,
+            height: 23 * s,
+          ),
+          stroke,
+        );
+        for (final dx in [-2.6, 0.0, 2.6]) {
+          for (final dy in [-6.0, -1.0, 4.0]) {
+            canvas.drawCircle(
+              Offset((22 + dx) * s, (21 + dy) * s),
+              1.05 * s,
+              fill,
+            );
+          }
+        }
+        final leaf = Path()
+          ..moveTo(22 * s, 30 * s)
+          ..quadraticBezierTo(12 * s, 29 * s, 10 * s, 35 * s)
+          ..quadraticBezierTo(17 * s, 35 * s, 22 * s, 30 * s);
+        canvas.drawPath(leaf, stroke);
+      case 'BARLEY':
+        canvas.drawLine(Offset(22 * s, 34 * s), Offset(22 * s, 14 * s), stroke);
+        for (var i = 0; i < 4; i++) {
+          final y = (16 + i * 4) * s;
+          canvas.drawLine(
+            Offset(22 * s, y),
+            Offset((22 - 8) * s, (y - 5) * s),
+            stroke,
+          );
+          canvas.drawLine(
+            Offset(22 * s, y),
+            Offset((22 + 8) * s, (y - 5) * s),
+            stroke,
+          );
+        }
+        canvas.drawCircle(Offset(22 * s, 12 * s), 1.8 * s, fill);
+      case 'SOYA':
+        final pod = Path()
+          ..moveTo(13 * s, 29 * s)
+          ..quadraticBezierTo(18 * s, 11 * s, 32 * s, 15 * s)
+          ..quadraticBezierTo(30 * s, 31 * s, 13 * s, 29 * s)
+          ..close();
+        canvas.drawPath(pod, stroke);
+        for (final c in [
+          Offset(19 * s, 24 * s),
+          Offset(23 * s, 21 * s),
+          Offset(27 * s, 19 * s),
+        ]) {
+          canvas.drawCircle(c, 2.1 * s, fill);
+        }
+      default:
+        // MILLET: a small cluster of round seeds on a curved stem.
+        final stem = Path()
+          ..moveTo(20 * s, 34 * s)
+          ..quadraticBezierTo(24 * s, 26 * s, 26 * s, 16 * s);
+        canvas.drawPath(stem, stroke);
+        for (final c in [
+          Offset(16 * s, 17 * s),
+          Offset(21 * s, 14 * s),
+          Offset(26 * s, 13 * s),
+          Offset(18 * s, 21 * s),
+          Offset(24 * s, 20 * s),
+          Offset(29 * s, 19 * s),
+          Offset(22 * s, 25 * s),
+        ]) {
+          canvas.drawCircle(c, 2.3 * s, stroke);
+        }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GrainIconPainter oldDelegate) =>
+      oldDelegate.symbol != symbol;
+}
+
+/// Small amber line for a grain's recorded session prices.
+class SessionSparkline extends StatelessWidget {
+  final List<PricePoint> points;
+  final double width;
+  final double height;
+
+  const SessionSparkline({
+    super.key,
+    required this.points,
+    this.width = 58,
+    this.height = 28,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      height: height,
+      child: CustomPaint(painter: _SparklinePainter(points)),
+    );
+  }
+}
+
+class _SparklinePainter extends CustomPainter {
+  final List<PricePoint> points;
+
+  _SparklinePainter(this.points);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.isEmpty) return;
+    var minPrice = points.first.price;
+    var maxPrice = points.first.price;
+    for (final point in points) {
+      minPrice = math.min(minPrice, point.price);
+      maxPrice = math.max(maxPrice, point.price);
+    }
+    final range = math.max(1, maxPrice - minPrice);
+    const pad = 3.0;
+    final plotWidth = size.width - pad * 2;
+    final plotHeight = size.height - pad * 2;
+
+    Offset offsetAt(int index) {
+      if (points.length == 1) {
+        return Offset(size.width / 2, size.height / 2);
+      }
+      final x = pad + plotWidth * (index / (points.length - 1));
+      final y =
+          pad + plotHeight * (1 - (points[index].price - minPrice) / range);
+      return Offset(x, y);
+    }
+
+    final offsets = [for (var i = 0; i < points.length; i++) offsetAt(i)];
+    if (offsets.length > 1) {
+      final fillPath = Path()
+        ..moveTo(offsets.first.dx, size.height - pad)
+        ..addPolygon(offsets, false)
+        ..lineTo(offsets.last.dx, size.height - pad)
+        ..close();
+      canvas.drawPath(fillPath, Paint()..color = amber.withValues(alpha: 0.14));
+
+      final path = Path()..moveTo(offsets.first.dx, offsets.first.dy);
+      for (var i = 1; i < offsets.length; i++) {
+        path.lineTo(offsets[i].dx, offsets[i].dy);
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = amber
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    canvas.drawCircle(offsets.last, 1.9, Paint()..color = amber);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparklinePainter oldDelegate) =>
+      oldDelegate.points != points;
+}
+
+class HistoryRow extends StatelessWidget {
+  final HistoryEntry entry;
+  final bool hideBalances;
+  final bool showHelperText;
+
+  const HistoryRow({
+    super.key,
+    required this.entry,
+    required this.hideBalances,
+    required this.showHelperText,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, title, detail, trailing, trailingColor) = switch (entry.type) {
+      HistoryType.deposit => (
+        Icons.add_circle_outline,
+        'Simulated deposit',
+        formatTimestamp(entry.at),
+        hideBalances ? '•••• GC' : '+${formatGc(entry.amount)} GC',
+        gain,
+      ),
+      HistoryType.buy => (
+        Icons.south_west,
+        'Bought ${entry.quantity} ${entry.symbol}',
+        '${formatTimestamp(entry.at)} · ${gcText(hideBalances, entry.unitPrice ?? 0)} each · '
+            'Total ${gcText(hideBalances, entry.amount)}',
+        hideBalances ? '•••• GC' : '-${formatGc(entry.amount)} GC',
+        ink,
+      ),
+      HistoryType.sell => (
+        Icons.north_east,
+        'Sold ${entry.quantity} ${entry.symbol}',
+        '${formatTimestamp(entry.at)} · ${gcText(hideBalances, entry.unitPrice ?? 0)} each · '
+            'Realized ${signedGcText(hideBalances, entry.realizedPl ?? 0)}',
+        hideBalances ? '•••• GC' : '+${formatGc(entry.amount)} GC',
+        gain,
+      ),
+    };
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      child: Row(
+        crossAxisAlignment: .start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: const BoxDecoration(
+              color: surfaceRaised,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 17, color: trailingColor),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: .start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (showHelperText) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    detail,
+                    style: const TextStyle(
+                      color: muted,
+                      fontSize: 11,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            trailing,
+            style: TextStyle(
+              color: trailingColor,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
