@@ -1,8 +1,14 @@
-# GrainStock
+# Grain Stock
 
 A simulated grain-trading demo built with Flutter. **Demo only, no real money.**
 There is no backend, no signup, and no payment: ₹1 of simulated deposit previews as 1 GC
 (GrainCoin), and progress is saved locally in your browser.
+
+The app opens with a branded loading screen and uses the Grain Stock harvest-and-growth
+mark for its launcher, home-screen and web app icons.
+
+Regenerate the raster brand assets with `python3 tool/generate_brand_assets.py` (requires
+Pillow).
 
 ## Run
 

@@ -13,7 +13,7 @@ class SettingsScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Reset GrainStock?'),
+        title: const Text('Reset Grain Stock?'),
         content: const Text(
           'Wallet, holdings, history, prices, charts and your display switches '
           'will return to the starting state. This cannot be undone.',
@@ -97,7 +97,7 @@ class SettingsScreen extends StatelessWidget {
                       _SettingSwitch(
                         key: const ValueKey('setting-hide-balances'),
                         title: 'Hide balances',
-                        subtitle: 'Show •••• instead of GC amounts',
+                        subtitle: 'Show •••• instead of coin amounts',
                         value: prefs.hideBalances,
                         onChanged: (value) => controller.updatePreferences(
                           (current) => current.copyWith(hideBalances: value),
@@ -174,7 +174,7 @@ class SettingsScreen extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         'Reset returns your wallet to '
-                        '${prefs.hideBalances ? '••••' : '5,000 GC'} and clears '
+                        '${prefs.hideBalances ? '•••• coins' : '5,000 coins'} and clears '
                         'all holdings, history and recorded charts. Every grain '
                         'price goes back to its starting price, and the display '
                         'switches return to their defaults.',

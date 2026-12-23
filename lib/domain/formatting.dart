@@ -11,11 +11,16 @@ String formatGc(num value) {
   return negative ? '-$number' : number;
 }
 
+String formatCoinAmount(num value) {
+  final unit = value.abs() == 1 ? 'coin' : 'coins';
+  return '${formatGc(value)} $unit';
+}
+
 /// Formats P/L figures with an explicit sign, except zero.
 String formatSignedGc(num value) {
-  if (value == 0) return '0 GC';
-  final formatted = formatGc(value.abs());
-  return value > 0 ? '+$formatted GC' : '-$formatted GC';
+  if (value == 0) return formatCoinAmount(0);
+  final formatted = formatCoinAmount(value.abs());
+  return value > 0 ? '+$formatted' : '-$formatted';
 }
 
 String formatPercent(double percent) {

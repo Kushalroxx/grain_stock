@@ -1,11 +1,11 @@
 {
-    "name": "GrainStock",
-    "short_name": "GrainStock",
+    "name": "Grain Stock",
+    "short_name": "Grain Stock",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#F7FBF4",
-    "theme_color": "#2E7D32",
-    "description": "GrainStock simulated grain-trading demo. Demo only, no real money.",
+    "background_color": "#1C1A18",
+    "theme_color": "#1C1A18",
+    "description": "Grain Stock simulated grain-trading demo. Demo only, no real money.",
     "orientation": "any",
     "prefer_related_applications": false,
     "icons": [

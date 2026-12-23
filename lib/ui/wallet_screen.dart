@@ -47,7 +47,7 @@ class _WalletScreenState extends State<WalletScreen> {
             _amount.clear();
             setState(() {
               _error = null;
-              _success = 'Added ${formatGc(value)} GC (simulated).';
+              _success = 'Added ${formatCoinAmount(value)} (simulated).';
             });
           case Err(:final message):
             setState(() {
@@ -136,7 +136,7 @@ class _WalletScreenState extends State<WalletScreen> {
                       if (prefs.showHelperText) ...[
                         const SizedBox(height: 4),
                         const Text(
-                          '₹1 of simulated deposit = 1 GC. Demo only, no real money.',
+                          '₹1 of simulated deposit = 1 coin. Demo only, no real money.',
                           style: TextStyle(color: muted, fontSize: 11),
                         ),
                       ],
@@ -155,7 +155,7 @@ class _WalletScreenState extends State<WalletScreen> {
                 if (prefs.showHelperText) ...[
                   const SizedBox(height: 4),
                   const Text(
-                    'Enter an amount in rupees. The GC preview updates as you type. '
+                    'Enter an amount in rupees. The coin preview updates as you type. '
                     'No payment is made.',
                     style: TextStyle(color: muted, fontSize: 12, height: 1.4),
                   ),
@@ -183,7 +183,7 @@ class _WalletScreenState extends State<WalletScreen> {
                 if (prefs.showHelperText) ...[
                   const SizedBox(height: 5),
                   const Text(
-                    'Maximum 100,000 GC per transaction.',
+                    'Maximum 100,000 coins per transaction.',
                     style: TextStyle(color: muted, fontSize: 11),
                   ),
                 ],
@@ -203,7 +203,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         Expanded(
                           child: Text(
                             'Preview: ${formatRupees(parsed.value)} → '
-                            '${hide ? '••••' : formatGc(parsed.value)} GC',
+                            '${hide ? '•••• coins' : formatCoinAmount(parsed.value)}',
                             style: const TextStyle(
                               color: ink,
                               fontSize: 13,

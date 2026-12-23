@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app_controller.dart';
@@ -6,6 +8,7 @@ import 'home_screen.dart';
 import 'market_screen.dart';
 import 'portfolio_screen.dart';
 import 'settings_screen.dart';
+import 'splash_screen.dart';
 import 'theme.dart';
 import 'wallet_screen.dart';
 import 'widgets.dart';
@@ -21,16 +24,23 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _selectedIndex = 0;
+  Timer? _startupTimer;
+  bool _showStartupScreen = true;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.controller.start();
+    _startupTimer = Timer(startupScreenDuration, () {
+      if (!mounted) return;
+      setState(() => _showStartupScreen = false);
+    });
   }
 
   @override
   void dispose() {
+    _startupTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -58,9 +68,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     return AnimatedBuilder(
       animation: widget.controller,
       builder: (context, _) {
+        if (_showStartupScreen) return const StartupScreen();
+
         final state = widget.controller.state;
         final prefs = state.preferences;
-        final wide = MediaQuery.sizeOf(context).width >= 800;
+        final screenWidth = MediaQuery.sizeOf(context).width;
+        final wide = screenWidth >= 800;
+        final compactTitle = screenWidth < 360;
 
         final content = IndexedStack(
           index: _selectedIndex,
@@ -151,10 +165,37 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text(
-              'GrainStock',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
+            title: screenWidth < 180
+                ? const SizedBox.shrink()
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(7),
+                        child: Image.asset(
+                          'assets/brand/grain_stock_icon.png',
+                          key: const ValueKey('app-title-logo'),
+                          width: compactTitle ? 24 : 30,
+                          height: compactTitle ? 24 : 30,
+                          filterQuality: FilterQuality.high,
+                        ),
+                      ),
+                      SizedBox(width: compactTitle ? 6 : 8),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Grain Stock',
+                            style: TextStyle(
+                              fontSize: compactTitle ? 16 : 20,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
             actions: [
               if (!prefs.showDemoBanner)
                 const Padding(

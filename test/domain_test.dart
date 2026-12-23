@@ -397,9 +397,12 @@ void main() {
       expect(formatGc(0.004), '0');
       expect(formatGc(1234567.891), '1,234,567.89');
       expect(formatGc(-0.001), '0');
-      expect(formatSignedGc(20), '+20 GC');
-      expect(formatSignedGc(-10.5), '-10.5 GC');
-      expect(formatSignedGc(0), '0 GC');
+      expect(formatCoinAmount(1), '1 coin');
+      expect(formatCoinAmount(20), '20 coins');
+      expect(formatSignedGc(1), '+1 coin');
+      expect(formatSignedGc(20), '+20 coins');
+      expect(formatSignedGc(-10.5), '-10.5 coins');
+      expect(formatSignedGc(0), '0 coins');
       expect(formatPercent(2.5), '+2.5%');
       expect(formatPercent(-1.25), '-1.25%');
       expect(formatPercent(0), '0%');

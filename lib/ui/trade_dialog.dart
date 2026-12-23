@@ -99,7 +99,7 @@ class _TradeDialogState extends State<TradeDialog> {
         _quote = null;
         _error = null;
         _expiryNotice =
-            'Quote expired. New price: ${formatGc(newPrice)} GC. '
+            'Quote expired. New price: ${formatCoinAmount(newPrice)}. '
             'Review the order and confirm again.';
       });
     } else if (mounted) {

@@ -156,8 +156,8 @@ class _GrainDetailScreenState extends State<GrainDetailScreen> {
                                         const SizedBox(height: 2),
                                         Text(
                                           hide
-                                              ? 'Start ••••'
-                                              : 'Start ${grain.startingPrice} GC',
+                                              ? 'Start •••• coins'
+                                              : 'Start ${formatCoinAmount(grain.startingPrice)}',
                                           style: const TextStyle(
                                             color: muted,
                                             fontSize: 11,
@@ -359,7 +359,7 @@ class _SuccessOverlay extends StatelessWidget {
     final isBuy = receipt.side == TradeSide.buy;
     final verb = isBuy ? 'Bought' : 'Sold';
     final unit = receipt.quantity == 1 ? 'unit' : 'units';
-    final amountText = hide ? '•••• GC' : '${formatGc(receipt.total)} GC';
+    final amountText = hide ? '•••• coins' : formatCoinAmount(receipt.total);
     final message =
         '$verb ${receipt.quantity} $unit of $name for '
         '$amountText (simulated).';

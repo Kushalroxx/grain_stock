@@ -4,7 +4,7 @@ import 'result.dart';
 final RegExp _wholeNumber = RegExp(r'^[0-9]+$');
 
 /// Parses and validates a deposit amount entered in rupees.
-/// ₹1 of simulated deposit = 1 GC.
+/// ₹1 of simulated deposit = 1 coin.
 Outcome<int> parseDepositInput(String raw) {
   final text = raw.trim();
   if (text.isEmpty) {
@@ -27,7 +27,7 @@ Outcome<int> parseDepositInput(String raw) {
     return const Err('zero', 'Amount must be greater than zero.');
   }
   if (amount > maxDepositGc) {
-    return const Err('too_large', 'Maximum is 100,000 GC per transaction.');
+    return const Err('too_large', 'Maximum is 100,000 coins per transaction.');
   }
   return Ok(amount);
 }

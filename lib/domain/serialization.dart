@@ -207,17 +207,17 @@ Outcome<AppState> decodeState(String raw) {
   } on _Corrupt {
     return const Err(
       'corrupt_save',
-      'Saved progress could not be read. Starting fresh with 5,000 GC.',
+      'Saved progress could not be read. Starting fresh with 5,000 coins.',
     );
   } on FormatException {
     return const Err(
       'corrupt_save',
-      'Saved progress could not be read. Starting fresh with 5,000 GC.',
+      'Saved progress could not be read. Starting fresh with 5,000 coins.',
     );
   } catch (_) {
     return const Err(
       'corrupt_save',
-      'Saved progress could not be read. Starting fresh with 5,000 GC.',
+      'Saved progress could not be read. Starting fresh with 5,000 coins.',
     );
   }
 }
