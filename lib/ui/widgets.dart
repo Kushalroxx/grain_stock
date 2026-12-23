@@ -8,10 +8,10 @@ import '../domain/models.dart';
 import 'theme.dart';
 
 String gcText(bool hideBalances, num value) =>
-    hideBalances ? '•••• GC' : '${formatGc(value)} GC';
+    hideBalances ? '•••• coins' : formatCoinAmount(value);
 
 String signedGcText(bool hideBalances, num value) =>
-    hideBalances ? '•••• GC' : formatSignedGc(value);
+    hideBalances ? '•••• coins' : formatSignedGc(value);
 
 Color pnlColor(BuildContext context, num value) {
   if (value > 0) return gain;
@@ -484,7 +484,7 @@ class HistoryRow extends StatelessWidget {
         Icons.add_circle_outline,
         'Simulated deposit',
         formatTimestamp(entry.at),
-        hideBalances ? '•••• GC' : '+${formatGc(entry.amount)} GC',
+        hideBalances ? '•••• coins' : '+${formatCoinAmount(entry.amount)}',
         gain,
       ),
       HistoryType.buy => (
@@ -492,7 +492,7 @@ class HistoryRow extends StatelessWidget {
         'Bought ${entry.quantity} ${entry.symbol}',
         '${formatTimestamp(entry.at)} · ${gcText(hideBalances, entry.unitPrice ?? 0)} each · '
             'Total ${gcText(hideBalances, entry.amount)}',
-        hideBalances ? '•••• GC' : '-${formatGc(entry.amount)} GC',
+        hideBalances ? '•••• coins' : '-${formatCoinAmount(entry.amount)}',
         ink,
       ),
       HistoryType.sell => (
@@ -500,7 +500,7 @@ class HistoryRow extends StatelessWidget {
         'Sold ${entry.quantity} ${entry.symbol}',
         '${formatTimestamp(entry.at)} · ${gcText(hideBalances, entry.unitPrice ?? 0)} each · '
             'Realized ${signedGcText(hideBalances, entry.realizedPl ?? 0)}',
-        hideBalances ? '•••• GC' : '+${formatGc(entry.amount)} GC',
+        hideBalances ? '•••• coins' : '+${formatCoinAmount(entry.amount)}',
         gain,
       ),
     };

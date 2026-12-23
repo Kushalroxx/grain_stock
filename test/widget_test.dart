@@ -10,6 +10,7 @@ import 'package:grain_stock/domain/trading.dart';
 import 'package:grain_stock/domain/wallet.dart';
 import 'package:grain_stock/main.dart';
 import 'package:grain_stock/ui/price_chart.dart';
+import 'package:grain_stock/ui/splash_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fakes.dart';
@@ -83,6 +84,7 @@ Future<TestEnv> pumpGrainStock(
   Size size = const Size(1200, 900),
   AppState? initialSavedState,
   List<double> randomValues = const [],
+  bool waitForStartup = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -107,7 +109,12 @@ Future<TestEnv> pumpGrainStock(
     enableTicker: false,
   );
   await tester.pumpWidget(GrainStockApp(controller: controller));
-  await tester.pumpAndSettle();
+  if (waitForStartup) {
+    await tester.pump(startupScreenDuration);
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
   return TestEnv(
     store: store,
     clock: clock,
@@ -148,31 +155,55 @@ void main() {
       enableTicker: false,
     );
     await tester.pumpWidget(GrainStockApp(controller: controller));
+    await tester.pump(startupScreenDuration);
     await tester.pumpAndSettle();
 
-    expect(find.text('GrainStock'), findsOneWidget);
+    expect(find.text('Grain Stock'), findsOneWidget);
+    expect(find.byKey(const ValueKey('app-title-logo')), findsOneWidget);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
+      'Grain Stock',
+    );
     expect(find.text('Demo only, no real money'), findsOneWidget);
-    expect(find.text('5,000 GC'), findsWidgets);
+    expect(find.text('5,000 coins'), findsWidgets);
     expect(find.text('Rice'), findsOneWidget);
     expect(find.byKey(const ValueKey('grain-card-RICE')), findsOneWidget);
   });
 
+  testWidgets('shows branded loading screen before opening the app', (
+    tester,
+  ) async {
+    await pumpGrainStock(tester, waitForStartup: false);
+
+    expect(find.byKey(const ValueKey('startup-screen')), findsOneWidget);
+    expect(find.byKey(const ValueKey('startup-logo')), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Grain Stock'), findsOneWidget);
+
+    await tester.pump(startupScreenDuration);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('startup-screen')), findsNothing);
+    expect(find.text('Total account value'), findsOneWidget);
+  });
+
   testWidgets('saved progress is restored on resume', (tester) async {
     await pumpGrainStock(tester, initialSavedState: _workedExampleState());
-    expect(find.text('5,890 GC'), findsWidgets);
+    expect(find.text('5,890 coins'), findsWidgets);
     await _goTo(tester, 'Portfolio');
     expect(
       find.byKey(const ValueKey('portfolio-account-value')),
       findsOneWidget,
     );
-    expect(find.text('6,020 GC'), findsOneWidget);
+    expect(find.text('6,020 coins'), findsOneWidget);
   });
 
-  testWidgets('add coins validates input, previews GC and records history', (
+  testWidgets('add coins validates input, previews coins and records history', (
     tester,
   ) async {
     await pumpGrainStock(tester);
     await _goTo(tester, 'Wallet');
+    expect(find.text('Maximum 100,000 coins per transaction.'), findsOneWidget);
     expect(find.byKey(const ValueKey('deposit-preview')), findsNothing);
     expect(find.text('No history yet'), findsOneWidget);
     expect(
@@ -192,20 +223,20 @@ void main() {
         findsOneWidget,
         reason: 'should reject "$invalid"',
       );
-      expect(find.text('5,000 GC'), findsWidgets);
+      expect(find.text('5,000 coins'), findsWidgets);
     }
 
     await tester.enterText(find.byKey(const ValueKey('deposit-input')), '1000');
     await tester.pump();
     expect(find.byKey(const ValueKey('deposit-preview')), findsOneWidget);
-    expect(find.text('Preview: ₹1,000 → 1,000 GC'), findsOneWidget);
+    expect(find.text('Preview: ₹1,000 → 1,000 coins'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('deposit-submit')));
     await tester.pumpAndSettle();
-    expect(find.text('6,000 GC'), findsWidgets);
+    expect(find.text('6,000 coins'), findsWidgets);
     expect(find.byKey(const ValueKey('deposit-success')), findsOneWidget);
     expect(find.text('Simulated deposit'), findsOneWidget);
-    expect(find.text('+1,000 GC'), findsOneWidget);
+    expect(find.text('+1,000 coins'), findsOneWidget);
     expect(find.textContaining('Payment successful'), findsNothing);
     expect(find.textContaining('paid'), findsNothing);
   });
@@ -313,10 +344,10 @@ void main() {
       '100',
     );
     await tester.pump();
-    expect(find.text('12,000 GC'), findsOneWidget);
+    expect(find.text('12,000 coins'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('trade-review-button')));
     await tester.pump();
-    expect(find.textContaining('Not enough GC'), findsOneWidget);
+    expect(find.textContaining('Not enough coins'), findsOneWidget);
     expect(find.byKey(const ValueKey('trade-confirm-button')), findsNothing);
 
     // Valid order shows total, balance and quote confirmation.
@@ -325,34 +356,34 @@ void main() {
       '2',
     );
     await tester.pump();
-    expect(find.text('240 GC'), findsOneWidget);
-    expect(find.text('4,760 GC'), findsOneWidget);
+    expect(find.text('240 coins'), findsOneWidget);
+    expect(find.text('4,760 coins'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('trade-review-button')));
     await tester.pump();
     expect(find.byKey(const ValueKey('trade-confirm-button')), findsOneWidget);
     expect(find.text('Price held for this order · 10s left'), findsOneWidget);
     expect(find.text('Held price'), findsOneWidget);
-    expect(find.text('240 GC'), findsOneWidget);
+    expect(find.text('240 coins'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('trade-confirm-button')));
     await tester.pumpAndSettle();
     expect(
-      find.text('Bought 2 units of Rice for 240 GC (simulated).'),
+      find.text('Bought 2 units of Rice for 240 coins (simulated).'),
       findsOneWidget,
     );
     expect(find.text('2'), findsWidgets);
     expect(find.text('Average buy price'), findsOneWidget);
-    expect(find.text('120 GC'), findsWidgets);
+    expect(find.text('120 coins'), findsWidgets);
 
     // Reflects in portfolio and history.
     await tester.pageBack();
     await tester.pumpAndSettle();
     await _goTo(tester, 'Portfolio');
     expect(find.byKey(const ValueKey('holding-RICE')), findsOneWidget);
-    expect(find.text('5,000 GC'), findsWidgets); // account value unchanged
+    expect(find.text('5,000 coins'), findsWidgets); // account value unchanged
     await _goTo(tester, 'Wallet');
     expect(find.text('Bought 2 RICE'), findsOneWidget);
-    expect(find.text('-240 GC'), findsOneWidget);
+    expect(find.text('-240 coins'), findsOneWidget);
   });
 
   testWidgets(
@@ -372,9 +403,9 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('trade-review-button')));
       await tester.pump();
-      expect(find.text('120 GC'), findsWidgets);
+      expect(find.text('120 coins'), findsWidgets);
 
-      // Price updates while the quote is held; the quote keeps 120 GC.
+      // Price updates while the quote is held; the quote keeps 120 coins.
       env.clock.advance(const Duration(seconds: 5));
       env.controller.tick();
       await tester.pump();
@@ -387,11 +418,11 @@ void main() {
       expect(find.byKey(const ValueKey('trade-confirm-button')), findsNothing);
       expect(find.byKey(const ValueKey('trade-expiry-notice')), findsOneWidget);
       expect(
-        find.textContaining('Quote expired. New price: 122 GC.'),
+        find.textContaining('Quote expired. New price: 122 coins.'),
         findsOneWidget,
       );
       expect(find.text('Current price'), findsOneWidget);
-      expect(find.text('122 GC'), findsWidgets);
+      expect(find.text('122 coins'), findsWidgets);
 
       // Must review and confirm again at the new price.
       await tester.tap(find.byKey(const ValueKey('trade-review-button')));
@@ -400,8 +431,8 @@ void main() {
         find.byKey(const ValueKey('trade-confirm-button')),
         findsOneWidget,
       );
-      expect(find.text('122 GC'), findsWidgets);
-      expect(find.textContaining('122 GC'), findsWidgets);
+      expect(find.text('122 coins'), findsWidgets);
+      expect(find.textContaining('122 coins'), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('trade-confirm-button')));
       await tester.pumpAndSettle();
       expect(env.controller.state.wallet, 5000 - 122);
@@ -469,7 +500,7 @@ void main() {
       '2',
     );
     await tester.pump();
-    expect(find.text('260 GC'), findsWidgets);
+    expect(find.text('260 coins'), findsWidgets);
     await tester.tap(find.byKey(const ValueKey('trade-review-button')));
     await tester.pump();
     expect(find.byKey(const ValueKey('trade-confirm-button')), findsOneWidget);
@@ -489,11 +520,11 @@ void main() {
     await tester.pumpAndSettle();
     await _goTo(tester, 'Portfolio');
     expect(find.text('No holdings yet'), findsOneWidget);
-    expect(find.text('+20 GC'), findsOneWidget);
-    expect(find.text('6,020 GC'), findsWidgets);
+    expect(find.text('+20 coins'), findsOneWidget);
+    expect(find.text('6,020 coins'), findsWidgets);
     await _goTo(tester, 'Wallet');
     expect(find.text('Sold 2 RICE'), findsOneWidget);
-    expect(find.textContaining('Realized +20 GC'), findsOneWidget);
+    expect(find.textContaining('Realized +20 coins'), findsOneWidget);
   });
 
   testWidgets('portfolio and history show empty states, P/L and newest first', (
@@ -502,13 +533,13 @@ void main() {
     await pumpGrainStock(tester, initialSavedState: _workedExampleState());
     await _goTo(tester, 'Portfolio');
     expect(find.text('Total account value'), findsOneWidget);
-    expect(find.text('6,020 GC'), findsOneWidget);
+    expect(find.text('6,020 coins'), findsOneWidget);
     expect(find.text('Realized P/L'), findsOneWidget);
     expect(find.text('Unrealized P/L'), findsWidgets);
-    expect(find.text('+10 GC'), findsWidgets);
+    expect(find.text('+10 coins'), findsWidgets);
     expect(find.text('Allocation'), findsOneWidget);
-    expect(find.text('130 GC'), findsWidgets);
-    expect(find.text('120 GC'), findsWidgets); // average buy price
+    expect(find.text('130 coins'), findsWidgets);
+    expect(find.text('120 coins'), findsWidgets); // average buy price
     expect(find.textContaining('% of account'), findsOneWidget);
 
     await _goTo(tester, 'Wallet');
@@ -556,7 +587,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('reset-button')));
       await tester.pumpAndSettle();
-      expect(find.text('Reset GrainStock?'), findsOneWidget);
+      expect(find.text('Reset Grain Stock?'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(env.controller.state.wallet, 5890);
@@ -595,7 +626,7 @@ void main() {
     env.store.emitExternalChange(storageKey);
     await tester.pumpAndSettle();
     expect(env.controller.state.wallet, 6000);
-    expect(find.text('6,000 GC'), findsWidgets);
+    expect(find.text('6,000 coins'), findsWidgets);
 
     // Confirmation validates against latest saved state from the other tab.
     await _openRiceDetail(tester);
@@ -618,7 +649,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('trade-confirm-button')));
     await tester.pump();
-    expect(find.textContaining('Not enough GC'), findsOneWidget);
+    expect(find.textContaining('Not enough coins'), findsOneWidget);
     expect(find.byKey(const ValueKey('trade-confirm-button')), findsNothing);
     expect(env.controller.state.wallet, 600);
     expect(env.controller.state.holdings['RICE']!.units, 45);
@@ -691,7 +722,7 @@ void main() {
     await pumpGrainStock(tester);
     for (final grain in grains) {
       expect(find.text(grain.name), findsOneWidget);
-      expect(find.text('${grain.startingPrice} GC'), findsWidgets);
+      expect(find.text('${grain.startingPrice} coins'), findsWidgets);
     }
   });
 }

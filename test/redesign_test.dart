@@ -9,6 +9,7 @@ import 'package:grain_stock/domain/trading.dart';
 import 'package:grain_stock/domain/wallet.dart';
 import 'package:grain_stock/main.dart';
 import 'package:grain_stock/ui/price_chart.dart';
+import 'package:grain_stock/ui/splash_screen.dart';
 import 'package:grain_stock/ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -50,6 +51,7 @@ Future<_Env> _pump(
     enableTicker: false,
   );
   await tester.pumpWidget(GrainStockApp(controller: controller));
+  await tester.pump(startupScreenDuration);
   await tester.pumpAndSettle();
   return _Env(mem, clock, repository, controller);
 }
@@ -99,7 +101,7 @@ void main() {
     expect(find.text('Demo'), findsOneWidget);
 
     await _tapLabel(tester, 'Home');
-    expect(find.text('5,760 GC'), findsNothing);
+    expect(find.text('5,760 coins'), findsNothing);
     expect(find.textContaining('••••'), findsWidgets);
     expect(find.text('Wallet balance'), findsOneWidget);
 
@@ -151,16 +153,16 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('keypad-1')));
     await tester.pump();
-    expect(find.text('120 GC'), findsWidgets);
+    expect(find.text('120 coins'), findsWidgets);
     await tester.tap(find.byKey(const ValueKey('keypad-backspace')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('keypad-2')));
     await tester.pump();
-    expect(find.text('240 GC'), findsWidgets);
+    expect(find.text('240 coins'), findsWidgets);
     await tester.tap(find.byKey(const ValueKey('trade-review-button')));
     await tester.pump();
     expect(find.text('Balance afterwards'), findsOneWidget);
-    expect(find.text('5,520 GC'), findsOneWidget);
+    expect(find.text('5,520 coins'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('trade-confirm-button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('success-screen')), findsOneWidget);

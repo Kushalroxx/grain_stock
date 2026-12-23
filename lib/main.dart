@@ -40,7 +40,7 @@ class _GrainStockAppState extends State<GrainStockApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'GrainStock',
+      title: 'Grain Stock',
       debugShowCheckedModeBanner: false,
       theme: grainStockTheme(),
       home: AppShell(controller: widget.controller),

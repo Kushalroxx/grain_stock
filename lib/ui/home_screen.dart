@@ -143,7 +143,7 @@ class HomeScreen extends StatelessWidget {
                   _EmptyBlock(
                     title: 'No holdings yet',
                     message: prefs.showHelperText
-                        ? 'Browse the Market to buy grain with your GC.'
+                        ? 'Browse the Market to buy grain with your coins.'
                         : null,
                     action: OutlinedButton(
                       key: const ValueKey('home-go-to-market'),

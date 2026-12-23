@@ -9,7 +9,7 @@ Outcome<AppState> deposit(AppState state, int amount, DateTime now) {
     return const Err('zero', 'Amount must be greater than zero.');
   }
   if (amount > maxDepositGc) {
-    return const Err('too_large', 'Maximum is 100,000 GC per transaction.');
+    return const Err('too_large', 'Maximum is 100,000 coins per transaction.');
   }
   final entry = HistoryEntry.deposit(
     id: state.nextHistoryId,

@@ -157,7 +157,7 @@ class PortfolioScreen extends StatelessWidget {
                     icon: Icons.inventory_2_outlined,
                     title: 'No holdings yet',
                     message:
-                        'Go to the Market and buy grain with your GC. '
+                        'Go to the Market and buy grain with your coins. '
                         'Your holdings, allocation and profit or loss will appear here.',
                     action: FilledButton(
                       onPressed: onGoToMarket,

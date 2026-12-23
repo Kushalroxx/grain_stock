@@ -22,8 +22,8 @@ Outcome<TradeQuote> createBuyQuote(
   if (state.wallet < total) {
     return Err(
       'insufficient_balance',
-      'Not enough GC. You have ${formatGc(state.wallet)} GC and this costs '
-          '${formatGc(total)} GC.',
+      'Not enough coins. You have ${formatCoinAmount(state.wallet)} and this costs '
+          '${formatCoinAmount(total)}.',
     );
   }
   return Ok(
@@ -97,8 +97,8 @@ Outcome<AppState> confirmBuy(AppState state, TradeQuote quote, DateTime now) {
   if (state.wallet < total) {
     return Err(
       'insufficient_balance',
-      'Not enough GC. You have ${formatGc(state.wallet)} GC and this costs '
-          '${formatGc(total)} GC.',
+      'Not enough coins. You have ${formatCoinAmount(state.wallet)} and this costs '
+          '${formatCoinAmount(total)}.',
     );
   }
 
