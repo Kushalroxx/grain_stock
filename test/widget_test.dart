@@ -1,30 +1,44 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:grain_stock/main.dart';
+import 'package:grain_stock/app.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('opens the Grain Stock dashboard and market', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const GrainStockApp());
+    await tester.pumpAndSettle();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Grain Stock'), findsOneWidget);
+    expect(find.text('Your grain desk'), findsOneWidget);
+    expect(find.text('GC 5000.00'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await tester.tap(find.text('5000.00 GC'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add demo coins'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '1000');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add demo coins').last);
+    await tester.pumpAndSettle();
+    expect(find.text('GC 6000.00'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.text('Market value').first);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.pie_chart), findsOneWidget);
+
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Market').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Grain market'), findsWidgets);
+    await tester.enterText(find.byType(TextField), 'SOYA');
+    await tester.pumpAndSettle();
+    expect(find.text('SOYA'), findsWidgets);
+    expect(find.byIcon(Icons.spa), findsOneWidget);
   });
 }
