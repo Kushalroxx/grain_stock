@@ -1,12 +1,12 @@
 {
-    "name": "grain_stock",
-    "short_name": "grain_stock",
+    "name": "GrainStock",
+    "short_name": "GrainStock",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#F7FBF4",
+    "theme_color": "#2E7D32",
+    "description": "GrainStock simulated grain-trading demo. Demo only, no real money.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

@@ -2,24 +2,34 @@
 
 ## Project
 
-- Flutter app (`grain_stock`) currently at the default counter scaffold; `lib/main.dart` is the only app code and `test/widget_test.dart` the only test.
-- The product spec lives in `docs/grainstock-core-workflows.md` (GrainStock simulated grain-trading demo). Treat it as the source of truth for domain rules, starting state (5,000 GC, six grains), workflows, and out-of-scope items; check its "Open questions" before assuming decisions on price decimals/rounding, deposit cap, etc.
+- GrainStock is a simulated grain-trading Flutter demo: frontend-only, web primary, no real money, backend, accounts or external APIs. Do not add features listed as out of scope in `docs/grainstock-core-workflows.md`.
+- Read `docs/grainstock-core-workflows.md` for domain/workflows/edge cases, then `PROMPT.md` for settled decisions that override it: whole-GC prices; independent 5s moves up to 2% (minimum 1 GC) clamped to 50–150% of start; unrounded internal costs with up to 2-decimal display; 10s held quotes with re-review at new price on expiry; 100,000 GC deposit cap with 1:1 rupee input preview; latest-save recheck before writes; session-only charts with no range buttons.
+- Entry point: `lib/main.dart` wires `SystemClock`, `MathRandomSource`, platform store, `StateRepository`, `GrainStockController` into `GrainStockApp(controller:)`. `AppShell` calls `controller.start()` and forwards lifecycle changes.
+- Boundaries: `lib/domain/` is pure Dart with no Flutter imports and injectable `Clock`/`RandomSource`; `lib/data/` contains persistence (`KeyValueStore`, `StateRepository`); `lib/app_controller.dart` is the shared `ChangeNotifier`, ticker and storage listener; `lib/ui/` holds screens, trade dialog and custom-painted chart.
+- Persistence uses key `grainstock.state.v1`. `lib/domain/serialization.dart` strictly validates the schema; schema changes require updating encode/decode validation and persistence tests. `StateRepository` methods are synchronous and must read the latest saved state before every write. Price ticks are gated by persisted `lastPriceTickAt` so tabs cannot speed up updates.
 
-## Toolchain quirk
+## Toolchain quirks
 
-- Use `package:material_ui/material_ui.dart`, **not** `package:flutter/material.dart`. This Flutter 3.50 / Dart 3.14 project depends on the standalone `material_ui` package, and existing app/test code imports it.
-- Code uses Dart 3.14 dot-shorthand syntax (e.g. `.fromSeed(...)`, `mainAxisAlignment: .center`), matching the existing scaffold.
+- Import `package:material_ui/material_ui.dart`, **not** `package:flutter/material.dart`, in all app/test UI code (standalone `material_ui` package). `package:flutter/foundation.dart` is only for the controller's `ChangeNotifier`; tests use `package:flutter_test/flutter_test.dart`.
+- Code uses Dart 3.14 dot-shorthand syntax (e.g. `.fromSeed(...)`, `.center`, `.buy`); match it.
+- `lib/data/key_value_store.dart` uses conditional imports: web build uses `key_value_store_web.dart` (`package:web` + browser `storage` events), VM/tests use the stub. Keep `package:web` confined to the web adapter.
+- Keep dependencies minimal: no state-management or codegen packages; the chart is a `CustomPainter` with no chart dependency.
+
+## Tests
+
+- `flutter test` runs all suites: `domain_test.dart` (rules + worked example), `pricing_test.dart`, `persistence_test.dart`, and `widget_test.dart` (all seven workflows, edge cases, cross-tab reload, phone/desktop widths).
+- Widget tests build `GrainStockApp(controller: ...)` with `MemoryKeyValueStore`, `FakeClock`, `ScriptedRandom` from `test/support/fakes.dart`, and `enableTicker: false`; drive price changes with `controller.tick()` so periodic timers do not make `pumpAndSettle` time out.
+- Simulate other-tab storage changes in tests with `MemoryKeyValueStore.emitExternalChange(storageKey)`.
+- Browser-only behavior (real `localStorage`, `storage` events, phone viewport) requires serving `build/web`; widget tests use the injected memory store instead.
 
 ## Commands
 
-- Install/refresh deps: `flutter pub get`
-- Static analysis: `flutter analyze` (uses `flutter_lints`; `analysis_options.yaml` excludes platform dirs and `build/`)
+- Dependencies: `flutter pub get`
+- Format: `dart format lib test` (default Dart style, no extra config)
+- Static analysis: `flutter analyze` (`flutter_lints`; platform dirs and `build/` excluded)
+- Verify order: `dart format lib test` -> `flutter analyze` -> `flutter test` -> `flutter build web`
 - All tests: `flutter test`
-- Single test file: `flutter test test/widget_test.dart`
-- Single test by name: `flutter test test/widget_test.dart --plain-name '<test name>'`
-- Run app: `flutter run` (target e.g. `-d chrome` for web)
-
-## Notes
-
-- The README is still the default Flutter boilerplate; rely on `docs/grainstock-core-workflows.md` and the code/config instead.
-- No persistence, state-management, or codegen packages are installed yet; adding them changes `pubspec.yaml`/`pubspec.lock`.
+- Single file: `flutter test test/widget_test.dart`
+- Single test: `flutter test test/widget_test.dart --plain-name '<test name>'`
+- Run web app: `flutter run -d chrome`
+- Production web build: `flutter build web`
