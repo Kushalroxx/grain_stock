@@ -103,7 +103,9 @@ class _GrainStockShellState extends State<GrainStockShell> {
           const SizedBox(width: 8),
         ],
       ),
-      body: IndexedStack(index: _selectedIndex, children: pages),
+      body: AppBackdrop(
+        child: IndexedStack(index: _selectedIndex, children: pages),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) =>
@@ -155,75 +157,102 @@ class WalletScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Demo wallet')),
-    body: ListView(
-      padding: pagePadding,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: greenColor,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Available balance',
-                style: TextStyle(color: Colors.white70),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                formatGc(store.walletBalance),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: () => showDepositFlow(context, store),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: greenColor,
-                ),
-                icon: const Icon(Icons.add),
-                label: const Text('Add demo coins'),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 18),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                Text(
-                  'This wallet is for simulation only',
-                  style: TextStyle(
-                    color: inkColor,
-                    fontWeight: FontWeight.w700,
+    body: AppBackdrop(
+      child: ListView(
+        padding: pagePadding,
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEAF4EE),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: const Icon(
+                          Icons.account_balance_wallet_outlined,
+                          color: greenColor,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      const Text(
+                        'AVAILABLE BALANCE',
+                        style: TextStyle(
+                          color: mutedColor,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: .7,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Your deposit is pretend value only: ₹1 simulated deposit '
-                  '= 1 GC. No real payment is made, and funds have no cash '
-                  'value.',
-                  style: TextStyle(color: mutedColor, height: 1.5),
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  Text(
+                    formatGc(store.walletBalance),
+                    style: const TextStyle(
+                      color: inkColor,
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Virtual GrainCoin for simulated trades',
+                    style: TextStyle(color: mutedColor, fontSize: 12),
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: () => showDepositFlow(context, store),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add demo coins'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 18),
-        Text(
-          'Demo deposit limit: ${formatGc(GrainStore.maximumDeposit)} per entry.',
-          style: const TextStyle(color: mutedColor),
-        ),
-      ],
+          const SizedBox(height: 18),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text(
+                    'This wallet is for simulation only',
+                    style: TextStyle(
+                      color: inkColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Your deposit is pretend value only: ₹1 simulated deposit '
+                    '= 1 GC. No real payment is made, and funds have no cash '
+                    'value.',
+                    style: TextStyle(color: mutedColor, height: 1.5),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'Demo deposit limit: ${formatGc(GrainStore.maximumDeposit)} per entry.',
+            style: const TextStyle(color: mutedColor),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -236,40 +265,42 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Settings')),
-    body: ListView(
-      padding: pagePadding,
-      children: [
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.info_outline, color: greenColor),
-            title: const Text('About Grain Stock'),
-            subtitle: const Text(
-              'A virtual grain-trading simulation. No real money or investing.',
+    body: AppBackdrop(
+      child: ListView(
+        padding: pagePadding,
+        children: [
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.info_outline, color: greenColor),
+              title: const Text('About Grain Stock'),
+              subtitle: const Text(
+                'A virtual grain-trading simulation. No real money or investing.',
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.restart_alt, color: Color(0xFFCB4E45)),
-            title: const Text('Reset application'),
-            subtitle: const Text(
-              'Clear your local wallet, holdings, prices and transaction history.',
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.restart_alt, color: Color(0xFFCB4E45)),
+              title: const Text('Reset application'),
+              subtitle: const Text(
+                'Clear your local wallet, holdings, prices and transaction history.',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () async {
+                if (!await confirmReset(context) || !context.mounted) return;
+                final error = await store.reset();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(error ?? 'Your demo account was reset.'),
+                  ),
+                );
+              },
             ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              if (!await confirmReset(context) || !context.mounted) return;
-              final error = await store.reset();
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(error ?? 'Your demo account was reset.'),
-                ),
-              );
-            },
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

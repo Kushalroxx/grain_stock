@@ -62,7 +62,7 @@ class DashboardScreen extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: MetricTile(
-                label: 'Unrealized P/L',
+                label: 'Unrealized P\u2060/\u2060L',
                 value: formatGc(store.unrealizedProfitLoss),
                 valueColor: pnlColor(store.unrealizedProfitLoss),
                 icon: Icons.trending_up,
@@ -76,7 +76,7 @@ class DashboardScreen extends StatelessWidget {
           children: [
             Expanded(
               child: MetricTile(
-                label: 'Realized P/L',
+                label: 'Realized P\u2060/\u2060L',
                 value: formatGc(store.realizedProfitLoss),
                 valueColor: pnlColor(store.realizedProfitLoss),
                 icon: Icons.check_circle_outline,
@@ -172,71 +172,119 @@ class _AccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(22),
+    padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      color: const Color(0xFF153C2B),
-      borderRadius: BorderRadius.circular(23),
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(21),
+      border: Border.all(color: const Color(0xFFE2EBED)),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x12344E4B),
+          blurRadius: 22,
+          offset: Offset(0, 8),
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
-            Icon(
-              Icons.account_balance_outlined,
-              color: Colors.white70,
-              size: 17,
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF4EE),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: const Icon(
+                Icons.account_balance_outlined,
+                color: greenColor,
+                size: 18,
+              ),
             ),
-            SizedBox(width: 7),
-            Text(
-              'TOTAL ACCOUNT VALUE',
-              style: TextStyle(
-                color: Colors.white70,
-                fontSize: 11,
-                letterSpacing: 1,
+            const SizedBox(width: 9),
+            const Expanded(
+              child: Text(
+                'TOTAL ACCOUNT VALUE',
+                style: TextStyle(
+                  color: mutedColor,
+                  fontSize: 11,
+                  letterSpacing: .8,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF4EE),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Text(
+                'DEMO',
+                style: TextStyle(
+                  color: greenColor,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: .7,
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 15),
         Text(
           formatGc(totalValue),
           style: const TextStyle(
-            color: Colors.white,
-            fontSize: 31,
+            color: inkColor,
+            fontSize: 30,
             fontWeight: FontWeight.w800,
+            letterSpacing: -.5,
           ),
         ),
         const SizedBox(height: 5),
         const Text(
-          'Wallet balance + current grain market value',
-          style: TextStyle(color: Colors.white70, fontSize: 12),
+          'Wallet balance + grain market value',
+          style: TextStyle(color: mutedColor, fontSize: 12),
         ),
-        const SizedBox(height: 20),
-        Container(height: 1, color: Colors.white24),
-        const SizedBox(height: 14),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 15),
+          child: Divider(height: 1, color: Color(0xFFE8EEF0)),
+        ),
         Row(
           children: [
             const Icon(
               Icons.account_balance_wallet_outlined,
-              color: Colors.white70,
-              size: 17,
+              color: greenColor,
+              size: 18,
             ),
-            const SizedBox(width: 7),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Wallet · ${formatGc(wallet)}',
+                'Wallet balance',
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: mutedColor,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
+            Text(
+              formatGc(wallet),
+              style: const TextStyle(
+                color: inkColor,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(width: 10),
             TextButton(
               onPressed: onAdd,
               style: TextButton.styleFrom(
-                foregroundColor: Colors.white,
-                backgroundColor: Colors.white.withValues(alpha: .13),
+                foregroundColor: greenColor,
+                backgroundColor: const Color(0xFFEAF4EE),
+                padding: const EdgeInsets.symmetric(horizontal: 11),
               ),
               child: const Text('Add coins'),
             ),

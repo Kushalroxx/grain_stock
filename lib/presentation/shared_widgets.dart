@@ -6,7 +6,25 @@ const inkColor = Color(0xFF17231C);
 const mutedColor = Color(0xFF77827B);
 const greenColor = Color(0xFF176B43);
 const pagePadding = EdgeInsets.fromLTRB(20, 8, 20, 28);
+const pageGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFFEAF2FA), Color(0xFFF3F8F8), Color(0xFFEAF6EF)],
+  stops: [0, .54, 1],
+);
 const grainStockLogoAsset = 'assets/images/grainstock_logo.png';
+
+class AppBackdrop extends StatelessWidget {
+  const AppBackdrop({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(gradient: pageGradient),
+    child: child,
+  );
+}
 
 class GrainStockLogo extends StatelessWidget {
   const GrainStockLogo({super.key, this.size = 40});
@@ -95,9 +113,11 @@ class MetricTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: Colors.white,
+    elevation: onTap == null ? 0 : .7,
+    shadowColor: const Color(0x12344E4B),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: Color(0xFFE9EEE9)),
+      side: const BorderSide(color: Color(0xFFE5ECEE)),
     ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -110,17 +130,36 @@ class MetricTile extends StatelessWidget {
             Row(
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 16, color: mutedColor),
-                  const SizedBox(width: 6),
+                  Container(
+                    width: 27,
+                    height: 27,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF4EE),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(icon, size: 15, color: greenColor),
+                  ),
+                  const SizedBox(width: 7),
                 ],
                 Expanded(
                   child: Text(
                     label,
-                    style: const TextStyle(fontSize: 12, color: mutedColor),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: mutedColor,
+                      height: 1.2,
+                    ),
                   ),
                 ),
                 if (onTap != null)
-                  const Icon(Icons.arrow_forward, size: 14, color: mutedColor),
+                  const Icon(
+                    Icons.arrow_forward,
+                    size: 14,
+                    color: mutedColor,
+                  ),
               ],
             ),
             const SizedBox(height: 8),

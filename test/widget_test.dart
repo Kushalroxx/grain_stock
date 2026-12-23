@@ -12,7 +12,7 @@ void main() {
 
     expect(find.text('Grain Stock'), findsOneWidget);
     expect(find.text('Your grain desk'), findsOneWidget);
-    expect(find.text('GC 5000.00'), findsOneWidget);
+    expect(find.text('GC 5000.00'), findsWidgets);
 
     await tester.tap(find.text('5000.00 GC'));
     await tester.pumpAndSettle();

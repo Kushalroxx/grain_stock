@@ -67,10 +67,17 @@ Future<void> showTradeFlow(
   );
   if (quantity == null || !context.mounted) return;
 
+  double? previousQuote;
   while (context.mounted) {
     final quotedPrice = store.currentPrice(grain.id);
     final total = quotedPrice * quantity;
     final affordable = selling || total <= store.walletBalance;
+    final quoteNotice = previousQuote == null
+        ? null
+        : 'The price changed from ${formatGc(previousQuote)} to '
+              '${formatGc(quotedPrice)}. The updated '
+              '${selling ? 'estimated proceeds' : 'total cost'} is '
+              '${formatGc(total)}; review it and confirm again.';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -81,6 +88,37 @@ Future<void> showTradeFlow(
           children: [
             Text('${grain.name} · $quantity units'),
             const SizedBox(height: 12),
+            if (quoteNotice != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF5E5),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.info_outline,
+                      color: Color(0xFF9A6500),
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        quoteNotice,
+                        style: const TextStyle(
+                          color: Color(0xFF76500B),
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             _QuoteLine(label: 'Current price', value: formatGc(quotedPrice)),
             _QuoteLine(
               label: selling ? 'Estimated proceeds' : 'Total cost',
@@ -119,6 +157,7 @@ Future<void> showTradeFlow(
     );
     if (confirmed != true || !context.mounted) return;
     if (store.currentPrice(grain.id) != quotedPrice) {
+      previousQuote = quotedPrice;
       continue;
     }
 

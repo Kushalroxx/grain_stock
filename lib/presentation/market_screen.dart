@@ -254,161 +254,163 @@ class GrainDetailScreen extends StatelessWidget {
       final price = store.currentPrice(grain.id);
       return Scaffold(
         appBar: AppBar(title: Text(grain.name)),
-        body: ListView(
-          padding: pagePadding,
-          children: [
-            Row(
-              children: [
-                GrainAvatar(grain: grain, size: 58),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        grain.name,
-                        style: const TextStyle(
-                          color: inkColor,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
+        body: AppBackdrop(
+          child: ListView(
+            padding: pagePadding,
+            children: [
+              Row(
+                children: [
+                  GrainAvatar(grain: grain, size: 58),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          grain.name,
+                          style: const TextStyle(
+                            color: inkColor,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      Text(
-                        grain.symbol,
-                        style: const TextStyle(color: mutedColor),
-                      ),
-                    ],
+                        Text(
+                          grain.symbol,
+                          style: const TextStyle(color: mutedColor),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                PriceChange(store.changePercent(grain.id)),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(19),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'CURRENT DEMO PRICE',
-                      style: TextStyle(
-                        color: mutedColor,
-                        fontSize: 11,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      formatGc(price),
-                      style: const TextStyle(
-                        color: inkColor,
-                        fontSize: 29,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Recorded demo prices',
-                      style: TextStyle(
-                        color: inkColor,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    GrainPriceChart(
-                      points: store.priceHistory[grain.id]!.toList(),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${store.priceHistory[grain.id]!.length} recorded price ${store.priceHistory[grain.id]!.length == 1 ? 'point' : 'points'}',
-                      style: const TextStyle(color: mutedColor, fontSize: 11),
-                    ),
-                  ],
-                ),
+                  PriceChange(store.changePercent(grain.id)),
+                ],
               ),
-            ),
-            const SizedBox(height: 14),
-            if (holding != null)
+              const SizedBox(height: 20),
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(19),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Your holding',
+                        'CURRENT DEMO PRICE',
                         style: TextStyle(
-                          fontWeight: FontWeight.w700,
+                          color: mutedColor,
+                          fontSize: 11,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        formatGc(price),
+                        style: const TextStyle(
                           color: inkColor,
+                          fontSize: 29,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      _DetailMetric(
-                        label: 'Units owned',
-                        value: '${holding.units}',
-                      ),
-                      _DetailMetric(
-                        label: 'Average buy price',
-                        value: formatGc(holding.averageBuyPrice),
-                      ),
-                      _DetailMetric(
-                        label: 'Market value',
-                        value: formatGc(holding.units * price),
-                      ),
-                      _DetailMetric(
-                        label: 'Unrealized P/L',
-                        value: formatGc(
-                          (price - holding.averageBuyPrice) * holding.units,
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Recorded demo prices',
+                        style: TextStyle(
+                          color: inkColor,
+                          fontWeight: FontWeight.w700,
                         ),
-                        valueColor: pnlColor(
-                          (price - holding.averageBuyPrice) * holding.units,
-                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      GrainPriceChart(
+                        points: store.priceHistory[grain.id]!.toList(),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${store.priceHistory[grain.id]!.length} recorded price ${store.priceHistory[grain.id]!.length == 1 ? 'point' : 'points'}',
+                        style: const TextStyle(color: mutedColor, fontSize: 11),
                       ),
                     ],
                   ),
                 ),
-              )
-            else
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(18),
-                  child: Text(
-                    'You do not own this grain yet. Choose Buy to start a demo holding.',
-                    style: TextStyle(color: mutedColor, height: 1.4),
-                  ),
-                ),
               ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () =>
-                        showTradeFlow(context, store, grain, selling: true),
-                    icon: const Icon(Icons.south_west),
-                    label: const Text('Sell'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
-                      foregroundColor: inkColor,
+              const SizedBox(height: 14),
+              if (holding != null)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Your holding',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: inkColor,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        _DetailMetric(
+                          label: 'Units owned',
+                          value: '${holding.units}',
+                        ),
+                        _DetailMetric(
+                          label: 'Average buy price',
+                          value: formatGc(holding.averageBuyPrice),
+                        ),
+                        _DetailMetric(
+                          label: 'Market value',
+                          value: formatGc(holding.units * price),
+                        ),
+                        _DetailMetric(
+                          label: 'Unrealized P/L',
+                          value: formatGc(
+                            (price - holding.averageBuyPrice) * holding.units,
+                          ),
+                          valueColor: pnlColor(
+                            (price - holding.averageBuyPrice) * holding.units,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(18),
+                    child: Text(
+                      'You do not own this grain yet. Choose Buy to start a demo holding.',
+                      style: TextStyle(color: mutedColor, height: 1.4),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () =>
-                        showTradeFlow(context, store, grain, selling: false),
-                    icon: const Icon(Icons.north_east),
-                    label: const Text('Buy'),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () =>
+                          showTradeFlow(context, store, grain, selling: true),
+                      icon: const Icon(Icons.south_west),
+                      label: const Text('Sell'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                        foregroundColor: inkColor,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () =>
+                          showTradeFlow(context, store, grain, selling: false),
+                      icon: const Icon(Icons.north_east),
+                      label: const Text('Buy'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       );
     },
