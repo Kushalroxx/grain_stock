@@ -1,8 +1,78 @@
 import 'dart:math' as math;
 
+import 'package:candlesticks/candlesticks.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/models.dart';
+import 'theme.dart';
+
+/// Converts recorded simulated price ticks into newest-first OHLC candles.
+///
+/// The first observation is a doji; each later candle spans the move from the
+/// previous recorded price to the current one. No unrecorded prices or volume
+/// are invented. [maxCandles] combines older ticks into fewer OHLC bars.
+List<Candle> candlesFromPricePoints(
+  List<PricePoint> points, {
+  int? maxCandles,
+}) {
+  if (points.isEmpty) return const [];
+  if (maxCandles != null && maxCandles <= 0) {
+    throw ArgumentError.value(maxCandles, 'maxCandles', 'Must be positive.');
+  }
+
+  final orderedPoints = points.toList()..sort((a, b) => a.at.compareTo(b.at));
+  final candles = <Candle>[];
+  PricePoint? previous;
+
+  for (final point in orderedPoints) {
+    final open = (previous?.price ?? point.price).toDouble();
+    final close = point.price.toDouble();
+    candles.add(
+      Candle(
+        date: point.at,
+        open: open,
+        high: math.max(open, close),
+        low: math.min(open, close),
+        close: close,
+        volume: 0,
+      ),
+    );
+    previous = point;
+  }
+
+  final visibleCandles = maxCandles == null
+      ? candles
+      : _aggregateCandles(candles, maxCandles);
+  return visibleCandles.reversed.toList(growable: false);
+}
+
+List<Candle> _aggregateCandles(List<Candle> candles, int maxCandles) {
+  final chunkSize = (candles.length + maxCandles - 1) ~/ maxCandles;
+  final grouped = <Candle>[];
+
+  for (var start = 0; start < candles.length; start += chunkSize) {
+    final end = math.min(start + chunkSize, candles.length);
+    final group = candles.sublist(start, end);
+    var high = group.first.high;
+    var low = group.first.low;
+    for (final candle in group.skip(1)) {
+      high = math.max(high, candle.high);
+      low = math.min(low, candle.low);
+    }
+    grouped.add(
+      Candle(
+        date: group.first.date,
+        open: group.first.open,
+        high: high,
+        low: low,
+        close: group.last.close,
+        volume: 0,
+      ),
+    );
+  }
+
+  return grouped;
+}
 
 /// Draws only the price points recorded in the current demo session.
 class SessionPriceChart extends StatelessWidget {
@@ -17,171 +87,124 @@ class SessionPriceChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final candles = candlesFromPricePoints(points);
+    final chartStyle = CandleSticksStyle.dark(
+      chartBackgroundColor: surface,
+      gridLineColor: hairline,
+      axisTextColor: muted,
+      candleBullColor: gain,
+      candleBearColor: loss,
+      volumeBullColor: gain.withValues(alpha: 0.45),
+      volumeBearColor: loss.withValues(alpha: 0.45),
+      crosshairLineColor: muted,
+      crosshairLabelBackgroundColor: surfaceRaised,
+      crosshairLabelTextColor: ink,
+      ohlcInfoTextColor: muted,
+      ohlcInfoBullColor: gain,
+      ohlcInfoBearColor: loss,
+      priceIndicatorBullBackgroundColor: gain,
+      priceIndicatorBearBackgroundColor: loss,
+      priceIndicatorTextColor: background,
+      scaleButtonActiveBackgroundColor: amber,
+      scaleButtonActiveTextColor: background,
+      scaleButtonInactiveBackgroundColor: surfaceRaised,
+      scaleButtonInactiveTextColor: ink,
+      loadingIndicatorColor: amber,
+    );
+
     return Semantics(
-      label: 'Session price chart',
-      child: Column(
-        children: [
-          SizedBox(
-            width: double.infinity,
-            height: 220,
-            child: CustomPaint(
-              painter: _ChartPainter(
-                points: points,
-                lineColor: lineColor,
-                gridColor: theme.colorScheme.outlineVariant,
-                textColor: theme.colorScheme.onSurfaceVariant,
-                textStyle:
-                    theme.textTheme.labelSmall ?? const TextStyle(fontSize: 11),
+      label: candles.length > 1
+          ? 'Session candlestick chart'
+          : 'Session candlestick chart waiting for another price tick',
+      child: SizedBox(
+        width: double.infinity,
+        height: 250,
+        child: candles.length > 1
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Candlesticks(candles: candles, style: chartStyle),
+              )
+            : _SingleCandleView(
+                candle: candles.isEmpty ? null : candles.single,
+                candleColor: lineColor,
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              mainAxisAlignment: .spaceBetween,
-              children: [
-                Text(
-                  'Session start',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                Text(
-                  'Latest',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
 }
 
-class _ChartPainter extends CustomPainter {
-  final List<PricePoint> points;
-  final Color lineColor;
-  final Color gridColor;
-  final Color textColor;
-  final TextStyle textStyle;
+class _SingleCandleView extends StatelessWidget {
+  final Candle? candle;
+  final Color candleColor;
 
-  _ChartPainter({
-    required this.points,
-    required this.lineColor,
-    required this.gridColor,
-    required this.textColor,
-    required this.textStyle,
-  });
+  const _SingleCandleView({required this.candle, required this.candleColor});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        CustomPaint(
+          painter: _SingleCandlePainter(
+            candleColor,
+            showCandle: candle != null,
+          ),
+        ),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              candle == null
+                  ? 'Price history will appear here.'
+                  : 'Waiting for another recorded price tick.',
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: muted),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SingleCandlePainter extends CustomPainter {
+  final Color candleColor;
+  final bool showCandle;
+
+  const _SingleCandlePainter(this.candleColor, {required this.showCandle});
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (points.isEmpty) return;
-
-    const left = 44.0;
-    const right = 10.0;
-    const top = 12.0;
-    const bottom = 10.0;
-    final plotWidth = math.max(1.0, size.width - left - right);
-    final plotHeight = math.max(1.0, size.height - top - bottom);
-    final plotLeft = left;
-    final plotRight = left + plotWidth;
-    final plotTop = top;
-    final plotBottom = top + plotHeight;
-
-    var minPrice = points.first.price;
-    var maxPrice = points.first.price;
-    for (final point in points) {
-      if (point.price < minPrice) minPrice = point.price;
-      if (point.price > maxPrice) maxPrice = point.price;
-    }
-    final range = maxPrice == minPrice ? 1 : maxPrice - minPrice;
-    final paddedMin = minPrice - range * 0.12;
-    final paddedMax = maxPrice + range * 0.12;
-    final paddedRange = paddedMax - paddedMin;
-
     final gridPaint = Paint()
-      ..color = gridColor
+      ..color = hairline
       ..strokeWidth = 1;
-    for (var i = 0; i <= 3; i++) {
-      final y = plotTop + plotHeight * (i / 3);
-      canvas.drawLine(Offset(plotLeft, y), Offset(plotRight, y), gridPaint);
+    for (var i = 0; i < 4; i++) {
+      final y = size.height * (0.18 + i * 0.2);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
 
-    _paintLabel(canvas, '$maxPrice', Offset(4, plotTop + 2));
-    _paintLabel(canvas, '$minPrice', Offset(4, plotBottom - 16));
+    if (!showCandle) return;
 
-    final firstAt = points.first.at.millisecondsSinceEpoch;
-    final lastAt = points.last.at.millisecondsSinceEpoch;
-    final timeSpan = lastAt - firstAt;
-
-    Offset pointOffset(PricePoint point, int index) {
-      final double x;
-      if (points.length == 1 || timeSpan <= 0) {
-        x = plotLeft + plotWidth / 2;
-      } else {
-        final fraction = (point.at.millisecondsSinceEpoch - firstAt) / timeSpan;
-        x = plotLeft + plotWidth * fraction.clamp(0.0, 1.0);
-      }
-      final fractionY = (point.price - paddedMin) / paddedRange;
-      final y = plotBottom - plotHeight * fractionY.clamp(0.0, 1.0);
-      return Offset(x, y);
-    }
-
-    final offsets = <Offset>[
-      for (var i = 0; i < points.length; i++) pointOffset(points[i], i),
-    ];
-
-    final linePaint = Paint()
-      ..color = lineColor
-      ..strokeWidth = 2.5
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
-
-    if (offsets.length > 1) {
-      final fillPath = Path()..moveTo(offsets.first.dx, plotBottom);
-      for (final offset in offsets) {
-        fillPath.lineTo(offset.dx, offset.dy);
-      }
-      fillPath.lineTo(offsets.last.dx, plotBottom);
-      fillPath.close();
-      canvas.drawPath(
-        fillPath,
-        Paint()..color = lineColor.withValues(alpha: 0.12),
-      );
-
-      final linePath = Path()..moveTo(offsets.first.dx, offsets.first.dy);
-      for (var i = 1; i < offsets.length; i++) {
-        linePath.lineTo(offsets[i].dx, offsets[i].dy);
-      }
-      canvas.drawPath(linePath, linePaint);
-    }
-
-    final last = offsets.last;
-    canvas.drawCircle(last, 4.5, Paint()..color = lineColor);
-    canvas.drawCircle(last, 2, Paint()..color = Colors.white);
-  }
-
-  void _paintLabel(Canvas canvas, String text, Offset offset) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: textStyle.copyWith(color: textColor),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    painter.paint(canvas, offset);
+    final x = size.width * 0.58;
+    final centerY = size.height * 0.48;
+    final candlePaint = Paint()
+      ..color = candleColor
+      ..strokeWidth = 2;
+    canvas.drawLine(
+      Offset(x, centerY - 16),
+      Offset(x, centerY + 16),
+      candlePaint,
+    );
+    canvas.drawLine(
+      Offset(x - 6, centerY),
+      Offset(x + 6, centerY),
+      candlePaint..strokeWidth = 5,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _ChartPainter oldDelegate) {
-    return oldDelegate.points != points ||
-        oldDelegate.lineColor != lineColor ||
-        oldDelegate.gridColor != gridColor ||
-        oldDelegate.textColor != textColor;
-  }
+  bool shouldRepaint(covariant _SingleCandlePainter oldDelegate) =>
+      oldDelegate.candleColor != candleColor ||
+      oldDelegate.showCandle != showCandle;
 }
