@@ -624,6 +624,23 @@ void main() {
     expect(env.controller.state.holdings['RICE']!.units, 45);
   });
 
+  testWidgets('zero-width first frame does not break hidden portfolio layout', (
+    tester,
+  ) async {
+    await pumpGrainStock(tester, size: Size.zero);
+    expect(tester.takeException(), isNull);
+
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await _goTo(tester, 'Portfolio');
+    expect(tester.takeException(), isNull);
+    expect(
+      find.byKey(const ValueKey('portfolio-account-value')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('works at phone width without overflow', (tester) async {
     await pumpGrainStock(
       tester,

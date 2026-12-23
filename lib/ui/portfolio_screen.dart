@@ -81,6 +81,9 @@ class PortfolioScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 LayoutBuilder(
                   builder: (context, constraints) {
+                    if (constraints.maxWidth < 48) {
+                      return const SizedBox.shrink();
+                    }
                     final narrow = constraints.maxWidth < 720;
                     final width = narrow
                         ? (constraints.maxWidth - 12) / 2
