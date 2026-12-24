@@ -210,7 +210,7 @@ class _GrainDetailScreenState extends State<GrainDetailScreen> {
                                 if (prefs.showHelperText) ...[
                                   const SizedBox(height: 6),
                                   const Text(
-                                    'Only prices recorded in this demo session are shown.',
+                                    'Candles compare recorded demo price ticks; no volume data is simulated.',
                                     style: TextStyle(
                                       color: muted,
                                       fontSize: 11,

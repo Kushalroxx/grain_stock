@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:candlesticks/candlesticks.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/catalog.dart';
 import '../domain/formatting.dart';
 import '../domain/models.dart';
+import 'price_chart.dart';
 import 'theme.dart';
 
 String gcText(bool hideBalances, num value) =>
@@ -382,7 +384,7 @@ class _GrainIconPainter extends CustomPainter {
       oldDelegate.symbol != symbol;
 }
 
-/// Small amber line for a grain's recorded session prices.
+/// Compact candlesticks for a grain's recorded session prices.
 class SessionSparkline extends StatelessWidget {
   final List<PricePoint> points;
   final double width;
@@ -397,72 +399,69 @@ class SessionSparkline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final candles = candlesFromPricePoints(
+      points,
+      maxCandles: 10,
+    ).reversed.toList(growable: false);
     return SizedBox(
       width: width,
       height: height,
-      child: CustomPaint(painter: _SparklinePainter(points)),
+      child: CustomPaint(painter: _SparklinePainter(candles)),
     );
   }
 }
 
 class _SparklinePainter extends CustomPainter {
-  final List<PricePoint> points;
+  final List<Candle> candles;
 
-  _SparklinePainter(this.points);
+  _SparklinePainter(this.candles);
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (points.isEmpty) return;
-    var minPrice = points.first.price;
-    var maxPrice = points.first.price;
-    for (final point in points) {
-      minPrice = math.min(minPrice, point.price);
-      maxPrice = math.max(maxPrice, point.price);
+    if (candles.isEmpty || size.isEmpty) return;
+    var minPrice = candles.first.low;
+    var maxPrice = candles.first.high;
+    for (final candle in candles.skip(1)) {
+      minPrice = math.min(minPrice, candle.low);
+      maxPrice = math.max(maxPrice, candle.high);
     }
     final range = math.max(1, maxPrice - minPrice);
-    const pad = 3.0;
+    const pad = 2.0;
     final plotWidth = size.width - pad * 2;
     final plotHeight = size.height - pad * 2;
+    final slotWidth = plotWidth / candles.length;
+    final bodyWidth = math.min(3.2, slotWidth * 0.7);
 
-    Offset offsetAt(int index) {
-      if (points.length == 1) {
-        return Offset(size.width / 2, size.height / 2);
-      }
-      final x = pad + plotWidth * (index / (points.length - 1));
-      final y =
-          pad + plotHeight * (1 - (points[index].price - minPrice) / range);
-      return Offset(x, y);
-    }
+    double yAt(double price) =>
+        pad + plotHeight * (1 - (price - minPrice) / range);
 
-    final offsets = [for (var i = 0; i < points.length; i++) offsetAt(i)];
-    if (offsets.length > 1) {
-      final fillPath = Path()
-        ..moveTo(offsets.first.dx, size.height - pad)
-        ..addPolygon(offsets, false)
-        ..lineTo(offsets.last.dx, size.height - pad)
-        ..close();
-      canvas.drawPath(fillPath, Paint()..color = amber.withValues(alpha: 0.14));
+    for (var i = 0; i < candles.length; i++) {
+      final candle = candles[i];
+      final x = pad + slotWidth * (i + 0.5);
+      final color = candle.isBull ? gain : loss;
+      final paint = Paint()
+        ..color = color
+        ..strokeWidth = 1;
+      final highY = yAt(candle.high);
+      final lowY = yAt(candle.low);
+      final openY = yAt(candle.open);
+      final closeY = yAt(candle.close);
 
-      final path = Path()..moveTo(offsets.first.dx, offsets.first.dy);
-      for (var i = 1; i < offsets.length; i++) {
-        path.lineTo(offsets[i].dx, offsets[i].dy);
-      }
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = amber
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.8
-          ..strokeJoin = StrokeJoin.round
-          ..strokeCap = StrokeCap.round,
+      canvas.drawLine(Offset(x, highY), Offset(x, lowY), paint);
+      canvas.drawRect(
+        Rect.fromCenter(
+          center: Offset(x, (openY + closeY) / 2),
+          width: bodyWidth,
+          height: math.max(1.4, (openY - closeY).abs()),
+        ),
+        paint,
       );
     }
-    canvas.drawCircle(offsets.last, 1.9, Paint()..color = amber);
   }
 
   @override
   bool shouldRepaint(covariant _SparklinePainter oldDelegate) =>
-      oldDelegate.points != points;
+      oldDelegate.candles != candles;
 }
 
 class HistoryRow extends StatelessWidget {

@@ -1,3 +1,4 @@
+import 'package:candlesticks/candlesticks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grain_stock/app_controller.dart';
 import 'package:grain_stock/data/memory_key_value_store.dart';
@@ -304,9 +305,12 @@ void main() {
     // Grain detail shows session-only chart, holding and no range buttons.
     await _openRiceDetail(tester);
     expect(find.byType(SessionPriceChart), findsOneWidget);
+    expect(find.byType(Candlesticks), findsOneWidget);
     expect(find.text('2 recorded points'), findsOneWidget);
-    expect(find.text('Session start'), findsOneWidget);
-    expect(find.textContaining('Only prices recorded'), findsOneWidget);
+    expect(
+      find.textContaining('Candles compare recorded demo'),
+      findsOneWidget,
+    );
     expect(find.text('You do not own any Rice yet.'), findsOneWidget);
     for (final label in ['1D', '1W', '1M', '1Y', '24H']) {
       expect(find.text(label), findsNothing);
